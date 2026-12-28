@@ -1,3 +1,4 @@
+/* Firebase JavaScript SDK 13.5.1, by Google, Apache License 2.0 (LICENSE.txt). Changed here: it loads firebase-app.js from this folder. */
 /**
  * @license
  * Copyright 2025 Google LLC

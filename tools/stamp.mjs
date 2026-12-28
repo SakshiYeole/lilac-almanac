@@ -12,7 +12,8 @@ if (process.argv[2] === 'publish' && !(existsSync(web + 'contact.txt') && /^\S+$
 }
 mkdirSync(web + 'vendor', { recursive: true });
 if (existsSync(root + 'node_modules/firebase')) for (const f of ['app', 'auth', 'firestore']) {
-  const code = readFileSync(`${root}node_modules/firebase/firebase-${f}.js`, 'utf8').replace(/https:\/\/www\.gstatic\.com\/firebasejs\/[\d.]+\/firebase-app\.js/g, './firebase-app.js').replace(/\n\/\/# sourceMappingURL=.*\s*$/, '\n');
+  const note = `/* Firebase JavaScript SDK ${JSON.parse(readFileSync(root + 'node_modules/firebase/package.json', 'utf8')).version}, by Google, Apache License 2.0 (LICENSE.txt). Changed here: it loads firebase-app.js from this folder. */\n`;
+  const code = note + readFileSync(`${root}node_modules/firebase/firebase-${f}.js`, 'utf8').replace(/https:\/\/www\.gstatic\.com\/firebasejs\/[\d.]+\/firebase-app\.js/g, './firebase-app.js').replace(/\n\/\/# sourceMappingURL=.*\s*$/, '\n');
   writeFileSync(`${web}vendor/firebase-${f}.js`, code);
 }
 

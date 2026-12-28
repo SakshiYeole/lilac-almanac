@@ -15,6 +15,7 @@ x=$(search '[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}' | grep -v -i -E
 x=$(search 'AIza[0-9A-Za-z_-]{30}|sk-ant-|gh[pousr]_[0-9A-Za-z]{20}|-----BEGIN [A-Z ]*PRIVATE|"private_key"|refresh_token'); [ -n "$x" ] && fail 'Keys' "$x"
 x=$(search 'claude\.ai|/Users/[a-z]|/private/tmp|file://'); [ -n "$x" ] && fail 'Links or folders that only work for the owner' "$x"
 x=$(git log --all --format='%ae%n%ce' | sort -u | grep -v -E '@users\.noreply\.github\.com$|^noreply@github\.com$'); [ -n "$x" ] && fail 'Commits that show a real email address' "$x"
+x=$(git grep -n 'PLANNER-ADDRESS' HEAD -- README.md); [ -n "$x" ] && fail 'README.md still needs the address of the website' "$x"
 
 # a private list of words, one per line, that stays on this computer
 if [ -f docs/private-words.txt ]; then
