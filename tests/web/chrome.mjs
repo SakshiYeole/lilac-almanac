@@ -57,6 +57,7 @@ export async function launch() {
       async files(selector, paths) { const { root } = await to('DOM.getDocument'), { nodeId } = await to('DOM.querySelector', { nodeId: root.nodeId, selector }); await to('DOM.setFileInputFiles', { files: paths, nodeId }); },
       async png(full) { const clip = full ? await d.run(() => ({ x: 0, y: 0, width: innerWidth, height: Math.min(6000, document.documentElement.scrollHeight), scale: 1 })) : undefined; return (await to('Page.captureScreenshot', { format: 'png', clip, captureBeyondViewport: !!full })).data; },
       async shot(name, full) { if (SHOTS) writeFileSync(`${SHOTS}/${name}-${d.width}.png`, Buffer.from(await d.png(full), 'base64')); },
+      cookies: async () => (await send('Storage.getCookies', { browserContextId })).cookies.map(k => k.name),
       tab: () => device(width, height, base, browserContextId), // another tab of the same browser
       close: () => shared ? send('Target.closeTarget', { targetId }) : send('Target.disposeBrowserContext', { browserContextId })
     };

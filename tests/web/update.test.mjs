@@ -11,12 +11,12 @@ import { CHROME, launch } from './chrome.mjs';
 import { link } from './device.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url)), HEADERS = JSON.parse(readFileSync(root + 'firebase.json', 'utf8')).hosting.headers[0].headers, PASSWORD = 'green lamp seven rivers';
-const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', woff2: 'font/woff2', png: 'image/png', svg: 'image/svg+xml', webmanifest: 'application/manifest+json', json: 'application/json' }, nap = ms => new Promise(r => setTimeout(r, ms));
+const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', woff2: 'font/woff2', png: 'image/png', svg: 'image/svg+xml', webmanifest: 'application/manifest+json', json: 'application/json', txt: 'text/plain' }, nap = ms => new Promise(r => setTimeout(r, ms));
 
 /* a published copy of the site; every edition differs in one line */
 async function site() {
   const dir = mkdtempSync(tmpdir() + '/planner-site-'), s = { asked: [], broken: '' }; cpSync(root + 'web', dir, { recursive: true });
-  s.publish = n => { const code = f => readFileSync(`${root}web/${f}`, 'utf8'); writeFileSync(dir + '/store.js', `${code('store.js')}\nwindow.EDITION = ${n};`); writeFileSync(dir + '/sw.js', code('sw.js').replace("location.protocol === 'http:'", 'false').replace(/const VERSION = '.*'/, `const VERSION = 'edition${n}'`)); }; s.publish(1);
+  s.publish = n => { const code = f => readFileSync(`${root}web/${f}`, 'utf8'); writeFileSync(dir + '/store.js', `${code('store.js')}\nwindow.EDITION = ${n};`); writeFileSync(dir + '/sw.js', code('sw.js').replace("location.protocol === 'http:'", 'false').replace(/const VERSION = '.*'/, `const VERSION = 'edition${n}'`)); }; s.publish(1); s.contact = t => writeFileSync(dir + '/contact.txt', t); s.contact('planner@example.com\n');
   const server = createServer((q, a) => {
     const path = new URL(q.url, 'http://x').pathname.slice(1) || 'index.html'; s.asked.push(path); if (path === s.broken) { a.writeHead(503); return a.end(); }
     let body; try { body = path === '__/firebase/init.json' ? '{"projectId":"demo-planner","apiKey":"fake-api-key"}' : readFileSync(`${dir}/${path}`); } catch { a.writeHead(404); return a.end(); }
@@ -50,6 +50,14 @@ describe('a published site', { concurrency: 2, skip: !CHROME && 'Chrome isn’t 
     await d.go('?mode=verifyEmail&oobCode=' + await link(email, 'VERIFY_EMAIL')); await d.sees('Save your recovery code'); await d.tap('[name=ok]'); await d.tap('Open my planner'); await d.type('What’s your name?', 'Uma'); await d.tap('Start my 2027'); await d.sees('Uma'); await kept(d, 1); await d.reload(); await d.sees('Uma'); await d.until('everything is saved', () => Store.status === 'saved' && !Host.account.unsent());
     s.publish(2); await check(d); await kept(d, 2); await d.offline(true); await d.reload(); await d.sees('Uma'); assert.equal(await edition(d), 2); await d.type('Add something to do', 'Written on the train'); await d.tap('Add'); await d.sees('Written on the train'); await nap(300); assert.ok(await d.run(() => Host.account.unsent()));
     await d.offline(false); await d.until('it is sent', () => Store.status === 'saved' && !Host.account.unsent());
+  });
+
+  test('the privacy page fits every screen, and shows who answers questions on this copy', async () => {
+    const [s, d] = await open(), ask = d => d.run(() => { const a = document.querySelector('#contact a'); return a && [a.textContent, a.href]; }); await d.go(); await d.sees('A planner for your 2027'); await kept(d, 1);
+    for (const w of [1280, 375]) { await d.size(w); await d.go('privacy.html'); await d.sees('planner@example.com'); assert.deepEqual(await ask(d), ['planner@example.com', 'mailto:planner@example.com']); assert.equal(await d.run(() => document.documentElement.scrollWidth - innerWidth), 0); await d.shot('privacy', true); }
+    s.contact('https://example.com/questions'); await d.reload(); await d.sees('example.com/questions'); assert.equal((await ask(d))[1], 'https://example.com/questions'); assert.deepEqual(d.errors, []); // a new contact shows at once, although the other files come from the device
+    await d.offline(true); await d.reload(); await d.sees('the person who gave you this address'); await d.offline(false); await d.tap('‹ Back to the planner'); await d.sees('A planner for your 2027');
+    await visitor(d); await d.run(() => { location.hash = 'preferences'; }); await d.tap('What is stored and who can see it'); await d.sees('What the lock can’t do'); await d.tap('‹ Back to the planner'); await d.until('Settings again', () => U.route === 'preferences');
   });
 
   test('signing in works once the connection is back, even if it failed before', async () => {

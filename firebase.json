@@ -9,7 +9,7 @@
       "**/.*"
     ],
     "predeploy": [
-      "node tools/stamp.mjs"
+      "node tools/stamp.mjs publish"
     ],
     "headers": [
       {

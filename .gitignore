@@ -30,6 +30,7 @@ DerivedData/
 xcuserdata/
 *.xcuserstate
 planner-backup-*.json
+web/contact.txt
 .env*
 *.p8
 *.p12
