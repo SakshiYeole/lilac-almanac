@@ -1,0 +1,189 @@
+# id | name | one portion | grams | what goes into one portion, in grams | picture | other names | usual amount
+# "120 #173944" means 120 g of that row in USDA FoodData Central. Words are listed in ingredients.txt.
+# Everything is weighed before cooking unless the USDA row says cooked. Portions and recipes are typical home sizes.
+roti|Roti|1 roti|38|26 atta|🫓|phulka,chapati,wheat roti
+rotighee|Roti with ghee|1 roti|42|26 atta, 4 ghee|🫓|ghee roti,phulka with ghee
+paratha|Plain paratha|1 paratha|50|50 #2707715|🫓
+alooparatha|Aloo paratha|1 paratha|90|30 atta, 45 potato, 5 onion, 6 ghee|🫓|potato paratha
+gobiparatha|Gobi paratha|1 paratha|90|32 atta, 45 cauliflower, 6.5 oil|🫓|cauliflower paratha
+mooliparatha|Mooli paratha|1 paratha|90|32 atta, 45 radish, 6.5 oil|🫓|radish paratha
+paneerparatha|Paneer paratha|1 paratha|80|30 atta, 25 paneer, 6 oil|🫓
+keemaparatha|Keema paratha|1 paratha|90|32 atta, 35 minced-mutton, 10 onion, 6 oil|🫓
+thepla|Methi thepla|1 thepla|40|20 atta, 4 besan, 8 fenugreek-leaves, 5 curd, 4.5 oil|🫓|thepla
+makkiroti|Makki roti|1 roti|80|50 corn-flour, 4 ghee|🫓|corn roti,makki ki roti
+puri|Puri|1 puri|20|20 #2707714|🫓|poori
+naan|Naan|1 naan (75 g)|75|75 #2707613|🫓|nan
+puranpoli|Puran poli|1 puran poli|65|18 atta, 15 split-chickpeas, 15 jaggery, 2.5 ghee|🫓|puranpoli,sweet dal roti
+khakhra|Khakhra|1 khakhra|24|22 atta, 2.5 oil|🫓
+rice|Cooked rice|1 cup|145|145 #2708408|🍚|rice,plain rice,white rice,boiled rice,steamed rice
+jeerarice|Jeera rice|1 plate (250 g)|250|85 rice, 6 ghee|🍚|cumin rice,jeera pulao
+vegpulao|Veg pulao|1 plate (250 g)|250|65 rice, 20 peas, 20 carrot, 20 green-beans, 10 onion, 6 oil|🍚|pulao
+chickenpulao|Chicken pulao|1 plate (300 g)|300|60 rice, 75 chicken, 20 onion, 15 curd, 6 oil|🍚
+lemonrice|Lemon rice|1 plate (250 g)|250|85 rice, 6 peanut, 4 split-chickpeas, 8 oil|🍚|chitranna
+curdrice|Curd rice|1 plate (200 g)|200|45 rice, 90 curd, 2 black-gram, 5 oil|🍚|dahi rice
+vegbiryani|Veg biryani|1 plate (300 g)|300|80 rice, 20 potato, 20 carrot, 15 green-beans, 15 peas, 20 onion, 20 curd, 12 oil|🍛|vegetable biryani
+chickenbiryani|Chicken biryani|1 plate (300 g)|300|70 rice, 90 chicken, 20 onion, 20 curd, 10 oil|🍛|biryani
+muttonbiryani|Mutton biryani|1 plate (300 g)|300|75 rice, 90 mutton, 20 onion, 20 curd, 14 ghee|🍛
+friedrice|Fried rice|1 plate (300 g)|300|75 rice, 20 carrot, 20 cabbage, 15 green-beans, 15 capsicum, 10 oil|🍚|chinese fried rice,veg fried rice
+khichdi|Khichdi|1 cup|200|30 rice, 15 mung-beans, 3 ghee|🍚|dal khichdi
+sabudanakhichdi|Sabudana khichdi|1 bowl (150 g)|150|45 sago, 12 peanut, 30 potato, 6 oil|🥣|sago khichdi
+idli|Idli|1 idli|50|50 #2708346|🍘
+dosa|Plain dosa|1 dosa|70|70 dosa|🥞|dosa,sada dosa
+masaladosa|Masala dosa|1 dosa|190|75 dosa, 90 potato, 20 onion, 7 oil, 4 butter|🥞
+ravadosa|Rava dosa|1 dosa|75|20 semolina, 12 rice-flour, 4 maida, 3.5 oil|🥞|suji dosa
+uttapam|Uttapam|1 uttapam|105|28 rice, 9 black-gram, 15 onion, 10 tomato, 4 oil|🥞|uthappam
+appam|Appam|1 appam|60|28 rice, 12 coconut-milk, 2 sugar, 1 oil|🥞
+upma|Upma|1 cup|180|45 semolina, 20 onion, 15 peas, 3 black-gram, 9 oil|🥣|rava upma,suji upma
+poha|Poha|1 cup|150|42 flattened-rice, 8 peanut, 20 onion, 10 potato, 6 oil|🥣|vegetable poha,kanda poha
+semiyaupma|Vermicelli upma|1 cup (180 g)|180|45 vermicelli, 20 onion, 10 carrot, 10 peas, 8 oil|🥣|semiya upma,seviyan upma
+chilla|Besan chilla|1 chilla (60 g)|60|18 besan, 10 onion, 5 tomato, 2.5 oil|🥞|chilla,cheela,besan cheela
+moongchilla|Moong dal chilla with filling|1 chilla|200|40 mung-beans, 35 paneer, 20 onion, 20 tomato, 6 oil|🥞|moong chilla,moong dal cheela,pesarattu
+daliya|Sweet daliya with milk|1 cup|220|25 cracked-wheat, 150 toned-milk, 12 sugar|🥣|daliya,dalia,porridge,wheat porridge
+oatsporridge|Oats porridge with milk|1 bowl (250 g)|250|28 oats, 140 toned-milk, 4 sugar|🥣|oatmeal,oats with milk,oats porridge
+oats|Dry oats|40 g|40|40 oats|🥣|oats,rolled oats
+cornflakes|Cornflakes with milk|1 cup|230|30 corn-flakes, 200 toned-milk|🥣|cornflakes,cereal,cereal with milk
+bread|White bread|1 slice (30 g)|30|30 bread|🍞|bread,toast,plain toast
+brownbread|Whole wheat bread|1 slice (30 g)|30|30 #172688|🍞|brown bread,wheat bread,brown toast,atta bread
+vegsandwich|Veg sandwich|1 sandwich (105 g)|105|50 bread, 5 butter, 25 tomato, 25 cucumber|🥪|tomato and cucumber sandwich,sandwich
+cheesesandwich|Cheese toast sandwich|1 sandwich (125 g)|125|60 bread, 30 cheese, 7 butter, 30 tomato|🥪|cheese sandwich,grilled cheese sandwich,grilled sandwich
+eggsandwich|Egg sandwich|1 sandwich (105 g)|105|60 bread, 40 boiled-egg, 6 butter|🥪
+chickensandwich|Chicken sandwich|1 sandwich (115 g)|115|60 bread, 45 chicken-breast, 8 mayonnaise|🥪
+paneersandwich|Paneer sandwich, toasted|1 sandwich (180 g)|180|60 bread, 60 paneer, 20 onion, 20 tomato, 20 capsicum, 7 butter|🥪|paneer sandwich
+pancake|Pancake|1 pancake|38|38 #175009|🥞
+egg|Boiled egg|1 egg|50|50 boiled-egg|🥚|egg,anda,hard boiled egg
+omelette|Omelette|1 egg omelette|65|50 egg, 10 onion, 5 tomato, 6 oil|🍳|omelet,omlet,egg omelette,masala omelette
+friedegg|Fried egg|1 egg|50|50 egg, 6 oil|🍳|half fry,sunny side up
+eggbhurji|Egg bhurji|1 small bowl|100|50 egg, 25 onion, 25 tomato, 5 oil|🍳|scrambled egg,anda bhurji
+dal|Dal|1 bowl (150 g)|150|30 pigeon-peas, 15 onion, 15 tomato, 4 ghee|🍲|dal tadka,dal fry,toor dal,yellow dal,mixed dal,varan,moong dal,masoor dal
+chanadal|Chana dal|1 bowl (150 g)|150|30 split-chickpeas, 15 onion, 15 tomato, 4 oil|🍲
+dalmakhani|Dal makhani|1 bowl (150 g)|150|25 black-gram, 5 kidney-beans, 40 tomato, 10 onion, 8 butter, 8 cream|🍲|kali dal
+rajma|Rajma|1 bowl (150 g)|150|35 kidney-beans, 25 onion, 35 tomato, 6 oil|🍲|kidney bean curry,rajma masala
+chole|Chole|1 bowl (150 g)|150|38 chickpeas, 25 onion, 35 tomato, 6 oil|🍲|chickpea curry,chana masala,chickpea
+lobia|Lobia curry|1 bowl (150 g)|150|35 black-eyed-peas, 25 onion, 35 tomato, 6 oil|🍲|black eyed pea,chawli
+sambar|Sambar|1 bowl (150 g)|150|150 #2707430|🍲|sambhar
+rasam|Rasam|1 bowl (150 g)|150|4 pigeon-peas, 40 tomato, 3 tamarind, 1.5 oil|🍲
+soyacurry|Soya chunks curry|1 bowl (150 g)|150|20 soy-chunks, 40 onion, 50 tomato, 9 oil|🍲|soya chunk,nutrela,soyabean
+sprouts|Sprouts salad|1 bowl (150 g)|150|70 sprouts, 20 onion, 40 tomato, 5 lemon-juice|🥗|sprout,moong sprout,sprout chaat
+mixveg|Mixed vegetable curry|1 cup|200|40 potato, 30 carrot, 30 cauliflower, 25 peas, 20 green-beans, 25 onion, 30 tomato, 8 oil|🍲|veg curry,mix veg,vegetable curry,sabzi with gravy
+drysabzi|Dry vegetable sabzi|1 cup|150|50 potato, 40 cauliflower, 30 green-beans, 20 carrot, 15 onion, 8 oil|🥘|sabzi,bhaji,vegetable
+aloogobi|Aloo gobi|1 bowl (150 g)|150|75 potato, 75 cauliflower, 15 onion, 15 tomato, 8 oil|🥘|potato cauliflower,gobi sabzi,cauliflower
+aloomatar|Aloo matar|1 bowl (150 g)|150|60 potato, 40 peas, 20 onion, 30 tomato, 6 oil|🥘|potato pea
+aloosabzi|Aloo sabzi|1 bowl (150 g)|150|110 potato, 15 onion, 15 tomato, 5 oil|🥘|potato curry,aloo bhaji,batata bhaji
+aloomethi|Aloo methi|1 bowl (150 g)|150|100 potato, 60 fenugreek-leaves, 9 oil|🥘|methi sabzi
+palakaloo|Aloo palak|1 bowl (150 g)|150|55 potato, 90 spinach, 10 onion, 3 oil|🥘|palak aloo
+bhindi|Bhindi sabzi|1 bowl (150 g)|150|130 okra, 30 onion, 10 oil|🥘|bhindi,okra,lady finger,bhindi fry,bhindi masala
+baingan|Baingan bharta|1 bowl (150 g)|150|140 eggplant, 30 onion, 40 tomato, 5 oil|🍆|bharta,brinjal,eggplant
+cabbage|Cabbage and peas|1 bowl (150 g)|150|120 cabbage, 25 peas, 5 oil|🥬|patta gobi,cabbage sabzi,cabbage
+mushroom|Mushroom matar|1 bowl (150 g)|150|80 mushroom, 30 peas, 20 onion, 30 tomato, 5 oil|🍄|mushroom curry,mushroom masala,mushroom
+saag|Sarson ka saag|1 bowl (150 g)|150|120 mustard-greens, 60 spinach, 5 corn-flour, 7 ghee|🥬|saag
+palakpaneer|Palak paneer|1 bowl (150 g)|150|150 #2709631|🍲|spinach paneer
+matarpaneer|Matar paneer|1 bowl (150 g)|150|35 paneer, 30 peas, 20 onion, 40 tomato, 6 oil|🍲|pea paneer,paneer curry,paneer sabzi
+pbm|Paneer butter masala|1 bowl (150 g)|150|45 paneer, 60 tomato, 15 onion, 5 cashew, 8 butter, 8 cream|🍲|paneer makhani,butter paneer
+shahipaneer|Shahi paneer|1 bowl (150 g)|150|45 paneer, 20 onion, 20 curd, 6 cashew, 6 ghee, 10 cream|🍲
+kadaipaneer|Kadai paneer|1 bowl (150 g)|150|35 paneer, 40 capsicum, 25 onion, 40 tomato, 6 oil|🍲|kadhai paneer,karahi paneer
+paneertikka|Paneer tikka|1 plate (200 g)|200|80 paneer, 40 capsicum, 30 onion, 30 curd, 4 oil|🍢|paneer shashlik
+paneer|Paneer|50 g|50|50 paneer|🧀|raw paneer,cottage cheese
+paneerroll|Paneer kathi roll|1 roll|150|45 maida, 50 paneer, 25 onion, 20 capsicum, 10 oil|🌯|paneer roll,kathi roll,paneer wrap,paneer frankie
+chickencurry|Chicken curry|1 bowl (150 g)|150|90 chicken, 30 onion, 30 tomato, 7 oil|🍗|chicken masala,chicken gravy
+butterchicken|Butter chicken|1 bowl (150 g)|150|80 chicken, 60 tomato, 15 curd, 4 cashew, 7 butter, 8 cream|🍗|chicken makhani,murgh makhani
+tandoorichicken|Tandoori chicken|1 piece (120 g)|120|110 chicken-leg, 15 curd, 3 oil|🍗
+chickenbreast|Chicken breast, cooked|100 g|100|100 chicken-breast|🍗|chicken,grilled chicken,chicken breast,roast chicken
+muttoncurry|Mutton curry|1 bowl (150 g)|150|90 mutton, 30 onion, 30 tomato, 9 oil|🍖|rogan josh,mutton,lamb curry
+keema|Keema matar|1 bowl (150 g)|150|70 minced-mutton, 25 peas, 25 onion, 25 tomato, 4 oil|🍖|keema
+seekhkebab|Mutton seekh kebab|1 kebab (40 g)|40|38 minced-mutton, 5 onion, 0.5 oil|🍢|seekh kebab,kebab
+eggcurry|Egg curry|1 bowl (150 g)|150|50 boiled-egg, 40 onion, 50 tomato, 7 oil|🍲|anda curry,egg masala
+fishcurry|Fish curry|1 bowl (150 g)|150|80 fish, 25 onion, 30 tomato, 5 oil|🐟|fish
+friedfish|Fried fish|1 big piece|45|45 fish, 4 rice-flour, 4 oil|🐟|fish fry
+fishtikka|Fish tikka|1 piece|35|38 lean-fish, 4 curd, 0.8 oil|🐟
+prawncurry|Prawn curry|1 bowl (150 g)|150|75 prawn, 25 onion, 20 tomato, 20 coconut-milk, 5 oil|🦐|prawn,shrimp
+milk|Milk, full cream|1 glass (200 ml)|200|206 milk|🥛|full fat milk,whole milk,buffalo milk
+tonedmilk|Milk, toned|1 glass (200 ml)|200|206 toned-milk|🥛|milk,low fat milk,cow milk,toned milk,skimmed milk
+curd|Curd|1 bowl (150 g)|150|150 curd|🥣|plain curd,dahi,yogurt
+greekyogurt|Greek yogurt|1 bowl (150 g)|150|150 #171304|🥣|greek curd,hung curd
+raita|Cucumber raita|1 bowl (150 g)|150|125 curd, 40 cucumber|🥣|raita
+cheese|Cheese slice|1 slice (20 g)|20|20 cheese|🧀|cheese,cheese cube
+butter|Butter|1 tsp (5 g)|5|5 butter|🧈
+ghee|Ghee|1 tsp (5 g)|5|5 ghee|🧈
+oil|Cooking oil|1 tsp (5 g)|5|5 oil|🫙|oil
+whey|Whey protein|1 scoop (30 g)|30|30 #173180|💪|protein powder,protein shake,whey protein
+banana|Banana|1 banana (120 g)|120|120 banana|🍌|kela
+apple|Apple|1 apple (150 g)|150|150 apple|🍎|seb
+orange|Orange|1 orange (130 g)|130|130 orange|🍊|santra,mosambi
+mango|Mango|1 cup (165 g)|165|165 mango|🥭|aam
+papaya|Papaya|1 bowl (150 g)|150|150 #169926|🍈|papita
+grapes|Grapes|1 small bowl (100 g)|100|100 grapes|🍇|angoor
+watermelon|Watermelon|1 bowl (200 g)|200|200 #167765|🍉|tarbooj
+guava|Guava|1 guava (100 g)|100|100 #173044|🍐|amrud,peru
+pomegranate|Pomegranate|1 bowl (100 g)|100|100 pomegranate|🍒|anar
+pineapple|Pineapple|1 slice|84|84 #169124|🍍|ananas
+chikoo|Chikoo|1 chikoo|100|100 #167759|🥝|sapota,chiku
+custardapple|Custard apple|1 custard apple|140|140 #168175|🍏|sitaphal
+avocado|Avocado|1 avocado (140 g)|140|140 #171705|🥑||0.5
+dates|Medjool date|1 date (24 g)|24|24 #168191|🌴|date,khajur|2
+fruitsalad|Fruit salad|1 bowl (150 g)|150|45 banana, 35 apple, 30 orange, 30 grapes, 10 pomegranate|🍓|fruit bowl,fruit
+almonds|Almonds|1 almond|1.2|1.2 almond|🌰|badam,almond|10
+cashews|Cashews|1 cashew|1.5|1.5 #170571|🥜|kaju,cashew|10
+walnuts|Walnuts|1 walnut half|2|2 #170187|🌰|akhrot,walnut|4
+peanuts|Peanuts, roasted|1 handful (30 g)|30|30 roasted-peanut|🥜|peanut,moongphali,groundnut
+peanutbutter|Peanut butter|1 tbsp (16 g)|16|16 #174266|🥜
+samosa|Samosa|1 samosa (65 g)|65|65 #2708730|🥟
+pakora|Pakora|1 pakora|14|5 besan, 8 onion, 1.7 oil|🧆|bhajiya,bajji,bhajji,onion pakora|4
+kachori|Kachori|1 kachori|45|20 maida, 8 mung-beans, 9 oil|🥟
+batatavada|Batata vada|1 vada|50|35 potato, 8 besan, 4.5 oil|🧆|aloo bonda,potato bonda,bonda
+meduvada|Medu vada|1 vada|28|11 black-gram, 4 oil|🍩|vada,urad vada|2
+masalavada|Masala vada|1 vada|25|11 split-chickpeas, 5 onion, 3.5 oil|🧆|dal vada|2
+dahivada|Dahi vada|1 vada|70|11 black-gram, 40 curd, 1 sugar, 2.5 oil|🥣|dahi bhalla,dahi bhalle|2
+sabudanavada|Sabudana vada|1 vada|40|12 sago, 15 potato, 4 peanut, 3.5 oil|🧆|sago vada|2
+dhokla|Dhokla|1 piece|40|13 besan, 5 curd, 2 sugar, 2 oil|🟨|khaman|2
+vegpuff|Veg puff|1 puff|65|28 puff-pastry, 30 potato, 10 peas, 1.5 oil|🥐|puff,patties
+pavbhaji|Pav bhaji|1 plate|400|80 pav, 120 potato, 40 peas, 40 cauliflower, 60 tomato, 30 onion, 20 capsicum, 20 butter|🍛
+momo|Steamed momo|1 momo (25 g)|25|25 #2708708|🥟|momos,dumpling,veg momo,chicken momo|6
+maggi|Instant noodles|1 packet (70 g)|70|70 #171177|🍜|maggi,maggie,noodle,ramen
+chowmein|Veg chowmein|1 plate (300 g)|300|75 noodles, 30 cabbage, 25 carrot, 20 capsicum, 10 oil|🍜|chowmein,hakka noodle,veg noodle
+chickenchowmein|Chicken chowmein|1 plate (300 g)|300|75 noodles, 60 chicken, 20 cabbage, 20 carrot, 15 capsicum, 10 oil|🍜|chicken noodle
+pasta|Pasta|1 plate (260 g)|260|75 pasta, 100 tomato, 15 cheese, 9 oil|🍝|penne,white sauce pasta,red sauce pasta
+pizza|Cheese pizza|1 slice (107 g)|107|107 #173292|🍕|pizza,margherita pizza,pizza slice
+burger|Burger|1 burger (110 g)|110|110 #170694|🍔|hamburger,chicken burger,veg burger
+fries|French fries|1 medium (115 g)|115|115 #170698|🍟|potato fries,finger chips,french fry
+chips|Potato chips|1 small packet (30 g)|30|30 #169677|🥔|lays,wafers,crisps
+popcorn|Popcorn, plain|1 bowl (25 g)|25|25 #167959|🍿|popcorn
+cornsoup|Sweet corn soup|1 bowl (250 g)|250|40 sweet-corn, 6 cornstarch, 15 carrot, 10 cabbage, 1.5 oil|🥣|soup,corn soup
+greensalad|Green salad|1 bowl (150 g)|150|50 cucumber, 50 tomato, 30 carrot, 20 onion|🥗|salad,tossed salad
+biscuit|Plain biscuit|1 biscuit (12 g)|12|12 #2707970|🍪|cookie,marie,parle g|2
+cake|Cream cake|1 piece|65|65 #2707872|🍰|cake,sponge cake
+chocolatecake|Chocolate cake|1 piece|65|65 #2707868|🍰|brownie
+icecream|Ice cream|1 cup (200 ml)|110|110 ice-cream|🍨|icecream|0.5
+kulfi|Kulfi|1 kulfi (60 g)|60|110 milk, 7 sugar, 2 almond|🍦
+chocolate|Milk chocolate|1 small bar (25 g)|25|25 #167587|🍫|chocolate,dairy milk,chocolate bar
+kheer|Rice kheer|1 bowl (150 g)|150|150 #2705685|🍮|kheer,payasam
+seviyan|Seviyan kheer|1 bowl (150 g)|150|15 vermicelli, 120 toned-milk, 12 sugar, 2 ghee|🍮|semiya kheer,sevai
+gajarhalwa|Gajar halwa|1 small bowl (100 g)|100|90 carrot, 90 milk, 14 sugar, 5 ghee|🥕|carrot halwa,gajar ka halwa
+sujihalwa|Suji halwa|1 small bowl (100 g)|100|22 semolina, 18 sugar, 10 ghee|🍮|sheera,rava halwa,halwa
+besanladoo|Besan ladoo|1 ladoo|35|14 besan, 12 sugar, 8 ghee|🟡|ladoo,laddu,laddoo
+tilladoo|Til ladoo|1 ladoo|25|12 sesame, 12 jaggery|🟤|sesame ladoo
+kajukatli|Kaju katli|1 piece (15 g)|15|8 cashew, 6.5 sugar|🔷|kaju barfi
+barfi|Milk barfi|1 piece|45|45 #2705700|⬜|burfi,mithai,sweet
+chikki|Peanut chikki|1 piece (20 g)|20|10 roasted-peanut, 9 jaggery|🥜|chikki
+chai|Chai with milk and sugar|1 cup|150|65 toned-milk, 10 sugar|☕|chai,tea,milk tea,masala chai,tea with milk
+chainosugar|Chai with milk, no sugar|1 cup|140|65 toned-milk|☕|tea without sugar,chai without sugar,sugar free chai
+coffee|Coffee with milk and sugar|1 cup|150|130 toned-milk, 10 sugar|☕|coffee,filter coffee,milk coffee,coffee with milk,cappuccino,latte
+blackcoffee|Black coffee or green tea|1 cup|240|240 #171890|🍵|black coffee,green tea,black tea,americano
+coldcoffee|Cold coffee with ice cream|1 tall glass|300|170 toned-milk, 35 ice-cream, 10 sugar|🥤|cold coffee,frappe
+lassi|Sweet lassi|1 glass (200 ml)|200|100 curd, 14 sugar|🥛|lassi
+chaas|Chaas|1 glass (250 ml)|250|75 curd|🥛|buttermilk,salted lassi,mattha
+bananashake|Banana shake|1 tall glass|300|90 banana, 200 toned-milk, 10 sugar|🥤|banana milkshake
+mangoshake|Mango shake|1 tall glass|310|100 mango, 200 toned-milk, 10 sugar|🥤|mango milkshake
+orangejuice|Orange juice, fresh|1 glass (200 ml)|200|208 #169098|🧃|orange juice,fruit juice,juice
+nimbupani|Nimbu pani|1 glass|250|15 sugar, 15 lemon-juice|🍋|lemonade,lime juice,lemon water,shikanji
+aampanna|Aam panna|1 tall glass|270|50 mango, 17 sugar|🥤
+coconutwater|Coconut water|1 glass (200 ml)|200|200 #170174|🥥|nariyal pani
+cola|Cola|1 can (330 ml)|330|340 #174852|🥤|coke,pepsi,thums up,sprite,7up,fanta,limca,cold drink,soft drink,soda
+dietcola|Diet cola|1 can (330 ml)|330|340 #175099|🥤|diet coke,coke zero
+hotchocolate|Hot chocolate|1 cup|195|180 toned-milk, 12 sugar, 6 cocoa|☕
+beer|Beer|1 small bottle (330 ml)|330|330 #168746|🍺
+wine|Red wine|1 glass (150 ml)|150|150 #173190|🍷|wine,white wine
+coconutchutney|Coconut chutney|1 tbsp|22|11 coconut, 2 split-chickpeas, 1 oil|🥥|nariyal chutney
+greenchutney|Green chutney|1 tbsp|20|14 coriander-leaves, 2 green-chilli, 4 onion, 1 lemon-juice|🌿|coriander chutney,chutney,mint chutney
+sugar|Sugar|1 tsp (4 g)|4|4 sugar|🧂
+honey|Honey|1 tsp (7 g)|7|7 #169640|🍯|shahad
+jam|Jam|1 tbsp (20 g)|20|20 #169641|🍓

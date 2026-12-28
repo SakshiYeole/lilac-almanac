@@ -1,0 +1,38 @@
+# This repository only holds the files named here.
+# Everything else in this folder stays on this computer.
+/*
+!/.gitignore
+!/README.md
+!/LICENSE
+!/package.json
+!/package-lock.json
+!/firebase.json
+!/firestore.rules
+!/firestore.indexes.json
+!/web/
+!/tests/
+/tests/*
+!/tests/web/
+!/tools/
+/tools/*
+!/tools/foods/
+!/tools/public-check.sh
+!/tools/stamp.mjs
+
+# Never, wherever they are
+.DS_Store
+node_modules/
+.firebase/
+.firebaserc
+*.log
+build/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+planner-backup-*.json
+.env*
+*.p8
+*.p12
+*.mobileprovision
+tools/indb.json
+tools/build_foods.py

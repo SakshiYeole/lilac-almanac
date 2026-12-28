@@ -1,0 +1,19 @@
+{
+  "name": "planner-2027",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A yearly planner that runs as a website and as an iPhone app, with entries only you can read.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "firebase emulators:start --project demo-planner --only auth,firestore,hosting",
+    "test": "firebase emulators:exec --project demo-planner --only auth,firestore \"node --test tests/web/\""
+  },
+  "devDependencies": {
+    "firebase": "13.5.1",
+    "firebase-tools": "16.0.1"
+  }
+}
