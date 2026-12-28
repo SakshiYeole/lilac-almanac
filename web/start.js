@@ -4,6 +4,7 @@
 const accountCard = (() => {
 const LOCAL = 'p27c-local', MOVE = 'planner-move';
 const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const FADES = /^Apple/.test(navigator.vendor || '') && !installed; // Safari deletes what a site has saved after 7 days without a visit; apps on the Home Screen are exempt (webkit.org/tracking-prevention)
 const door = { at: '', email: '', link: '', code: '', note: '', poll: 0 };
 
 const SAY = {
@@ -22,11 +23,12 @@ const lnks = (...x) => `<p class="lnks">${x.join('')}</p>`, oops = '<p class="er
 const mailField = v => `<div class="f"><label for="d-email">Email</label><input id="d-email" name="email" type="email" required maxlength="200" autocomplete="username" autocapitalize="none" spellcheck="false" value="${esc(v || '')}"></div>`;
 const passField = (label, fresh, id = 'password') => `<div class="f"><label for="d-${id}">${label}</label><span class="pw"><input id="d-${id}" name="${id}" type="password" required maxlength="200" ${fresh ? 'minlength="10" autocomplete="new-password"' : 'autocomplete="current-password"'}><button type="button" class="link" data-a="dShow" aria-label="Show the password">Show</button></span>${fresh ? '<small>At least 10 characters. Three or four unrelated words work well.</small>' : ''}</div>`;
 const legal = '<p class="hint"><a href="privacy.html">What is stored and who can see it</a></p>';
+const LINES = '<svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" role="img" aria-label="the button with three lines"><path d="M4 7h16M4 12h16M4 17h9"/></svg>';
 const SHARE = '<svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-label="Share"><path d="M12 15V4M8.500 7.500 12 4l3.500 3.500M8 11H6.500A1.500 1.500 0 0 0 5 12.500v6A1.500 1.500 0 0 0 6.500 20h11a1.500 1.500 0 0 0 1.500-1.500v-6a1.500 1.500 0 0 0-1.500-1.500H16"/></svg>';
 
 const DOOR = {
-  install: () => `<h1>Put the planner on your iPhone</h1><ol class="steps"><li>Tap ${SHARE} <b>Share</b> in the browser’s bar. If you don’t see it, tap <b>•••</b> first.</li><li>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open the new <b>Planner</b> icon and start there.</li></ol><p class="hint">Start in the app, not here. It can’t see what’s typed in the browser.</p>${lnks(go2('home', 'Continue in the browser instead'))}${legal}`,
-  home: () => `<h1>A planner for your 2027</h1><p>Habits, to-dos, moods, a journal, goals, food, books and money in one place.</p><button type="button" class="btn" data-a="door" data-v="signup">Create a free account</button><p class="hint">For your laptop and phone. Both show the same planner, and only you can read it.</p><button type="button" class="btn soft" data-a="door" data-v="signin">Sign in</button>${lnks(do2('dLocal', 'Use it on this device only'))}<p class="hint">No account, and nothing leaves this device. You can add an account later.</p>${legal}`,
+  install: () => `<h1>Put the planner on your iPhone</h1><ol class="steps"><li>Tap ${SHARE} <b>Share</b>. It’s in the browser’s bar, or behind ${LINES} or <b>•••</b> beside the address.</li><li>Choose <b>Add to Home Screen</b>, then <b>Add</b>. If it isn’t in the list, tap <b>View More</b> first.</li><li>Open the new <b>Planner</b> icon and start there.</li></ol><p class="hint">Start in the app, not here. It can’t see what’s typed in the browser.</p>${lnks(go2('home', 'Continue in the browser instead'))}${legal}`,
+  home: () => `<h1>A planner for your 2027</h1><p>Habits, to-dos, moods, a journal, goals, food, books and money in one place.</p><button type="button" class="btn" data-a="door" data-v="signup">Create a free account</button><p class="hint">For your laptop and phone. Both show the same planner, and only you can read it.</p><button type="button" class="btn soft" data-a="door" data-v="signin">Sign in</button>${lnks(do2('dLocal', 'Use it on this device only'))}<p class="hint">No account, and nothing leaves this device.${FADES ? ' This browser deletes it if you don’t open the planner for 7 days.' : ''} You can add an account later.</p>${legal}`,
   signup: () => ['dSignup', `<h1>Create an account</h1>${mailField(door.email)}${passField('Password', true)}<label class="f tick"><input type="checkbox" name="ok" required><span>I’m 18 or older and have read the <a href="privacy.html" target="_blank">privacy page</a></span></label>${oops}<button class="btn">Create account</button>${lnks(go2('signin', 'Sign in instead'), back())}`],
   confirm: () => `<h1>Confirm your email</h1><p>A link is on its way to <b>${esc(door.email)}</b>. Open it on any device, then come back here. Nothing after a few minutes? Look in the spam folder.</p>${oops}<button type="button" class="btn" data-a="dSent">I’ve opened the link</button>${lnks(do2('dResend', 'Send it again'), do2('dCancel', 'Use another email'))}`,
   code: () => ['dCode', `<h1>Save your recovery code</h1><p>If you forget your password, this code opens your planner. Nobody else has it, so nobody can send it to you later.</p>${codeBox()}<label class="f tick"><input type="checkbox" name="ok" required><span>It’s saved somewhere safe</span></label>${oops}<button class="btn">Open my planner</button>`],
@@ -52,14 +54,16 @@ function show(at, more) {
   if (Store.mode === 'loading') paint(); closeSheet(); document.body.classList.remove('loading'); document.body.classList.add('door');
   el.innerHTML = form ? `<form class="card" data-s="${form}">${dots('2027', 'wdots')}${html}</form>` : `<section class="card">${dots('2027', 'wdots')}${html}</section>`;
   const h = $('h1', el); h.tabIndex = -1; h.focus({ preventScroll: true }); el.scrollTop = 0;
-  if (at === 'confirm') { let n = 0; door.poll = setInterval(() => { if (++n > 200) clearInterval(door.poll); else if (!document.hidden) Host.account.confirmed().then(s => { if (s && door.at === 'confirm') go(s); }, () => { }); }, 4000); }
+  if (at === 'confirm') { let n = 0; door.poll = setInterval(() => { if (++n > 200) clearInterval(door.poll); else isConfirmed(); }, 4000); }
 }
+function isConfirmed() { if (door.at === 'confirm' && !document.hidden) Host.account.confirmed().then(s => { if (s && door.at === 'confirm') go(s); }, () => { }); }
+document.addEventListener('visibilitychange', isConfirmed); // back from the inbox
 function hide() { clearInterval(door.poll); door.at = ''; $('#door').innerHTML = ''; document.body.classList.remove('door'); }
 /* after signing in: the next step, or the planner */
 function go(step) {
   if (step !== 'open') return show(step, { email: Host.account.email || door.email });
   if (localStorage.getItem(LOCAL) && !localStorage.getItem(MOVE)) return show('move');
-  if (Store.mode !== 'loading') location.reload(); else enter();
+  if (Store.mode !== 'loading') { scrollTo(0, 0); location.reload(); } else enter();
 }
 function enter() {
   hide(); document.body.classList.add('loading');
@@ -110,7 +114,7 @@ Object.assign(ACT, {
 });
 const settingsCard = () => Host.mode === 'account'
   ? card('wide', 'Account', '', `<p>Signed in as <b>${esc(Host.account.email)}</b>. Your entries are locked on this device before they’re sent, and only your password or recovery code opens them.</p><div class="chipset"><button type="button" class="btn soft" data-a="passNew">Change password</button><button type="button" class="btn soft" data-a="codeNew">New recovery code</button><button type="button" class="btn ghost" data-a="signOut">Sign out</button><button type="button" class="btn ghost" data-a="accountDel">Delete account</button></div>${legal}`)
-  : card('wide', 'Use it on your other devices', '', `<p>With a free account, your laptop and phone show the same planner. What’s here moves along, locked so only you can read it.</p><div class="chipset"><button type="button" class="btn" data-a="door" data-v="signup">Create an account</button><button type="button" class="btn soft" data-a="door" data-v="signin">Sign in</button></div>${legal}`);
+  : card('wide', 'Use it on your other devices', '', `<p>With a free account, your laptop and phone show the same planner. What’s here moves along, locked so only you can read it.</p>${FADES ? '<p><b>This browser deletes what’s saved here if you don’t open the planner for 7 days.</b> An account keeps it.</p>' : ''}<div class="chipset"><button type="button" class="btn" data-a="door" data-v="signup">Create an account</button><button type="button" class="btn soft" data-a="door" data-v="signin">Sign in</button></div>${legal}`);
 
 /* ---------- the site's files stay on this device; a new version takes over when nobody is looking ---------- */
 if ('serviceWorker' in navigator) {

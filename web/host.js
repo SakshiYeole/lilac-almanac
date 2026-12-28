@@ -35,9 +35,10 @@ const Host = (() => {
     let r; try { r = await fetch('/__/firebase/init.json', { cache: 'no-store' }); if (r.ok) { const c = await r.json(); if (c.apiKey && c.projectId) { localStorage.setItem(CONFIG, JSON.stringify(c)); return c; } } } catch { }
     const kept = localStorage.getItem(CONFIG); if (kept) return JSON.parse(kept); throw err(r ? 'no-accounts' : 'offline');
   }
+  const SAFARI = /^Apple/.test(navigator.vendor || ''); // its engine, so every browser on an iPhone: it can hold back the end of a streamed answer, and a change would show up to 45 s late (firebase-js-sdk issue 9789)
   const load = () => loading = loading || (async () => {
     const c = await settings(), [app, A, F] = await Promise.all(['app', 'auth', 'firestore'].map(f => import(`./vendor/firebase-${f}.js`))).catch(() => { throw err('offline'); });
-    const a = app.initializeApp(c), auth = A.initializeAuth(a, { persistence: [A.indexedDBLocalPersistence, A.browserLocalPersistence] }), db = F.getFirestore(a);
+    const a = app.initializeApp(c), auth = A.initializeAuth(a, { persistence: [A.indexedDBLocalPersistence, A.browserLocalPersistence] }), db = F.initializeFirestore(a, SAFARI ? { experimentalForceLongPolling: true } : {});
     if (c.projectId.startsWith('demo-')) { A.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); F.connectFirestoreEmulator(db, '127.0.0.1', 8080); } // the local test database
     F.setLogLevel('silent'); await auth.authStateReady(); return fb = { A, F, auth, db };
   })().catch(e => { loading = null; throw e; });

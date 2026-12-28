@@ -41,6 +41,14 @@ describe('in a browser', { concurrency: 3, skip: !CHROME && 'Chrome isn’t inst
     await d.until('kept for offline use', () => navigator.serviceWorker.controller); await d.offline(true); await d.reload(); await has('Zebra task'); await page(d, 'vision-board'); await d.until('the photo is still here', () => document.querySelector('.bi img').naturalWidth > 100); await d.offline(false); assert.deepEqual(d.errors, []); await d.close();
   });
 
+  test('a photo loses the place it was taken at before it is saved', async () => {
+    const d = await c.device(1280); await d.go(); assert.deepEqual(await d.run(async () => {
+      const c = document.createElement('canvas'); c.width = 60; c.height = 40; c.getContext('2d').fillRect(0, 0, 60, 40); const jpg = new Uint8Array(await (await new Promise(r => c.toBlob(r, 'image/jpeg'))).arrayBuffer());
+      const place = new TextEncoder().encode('Exif\0\0GPS 51.4779 N 0.0015 W'), file = new File([jpg.slice(0, 2), new Uint8Array([255, 225, 0, place.length + 2]), place, jpg.slice(2)], 'a.jpg', { type: 'image/jpeg' });
+      const told = async b => (await b.text()).includes('51.4779'), kept = await Host.shrink(file), size = await createImageBitmap(kept); return [await told(file), await told(kept), size.width, size.height];
+    }), [true, false, 60, 40]); await d.close();
+  });
+
   test('links between pages: water ticks its habit, a finished book moves the goal, a job step is in the calendar', async () => {
     const d = await visitor(1280); await d.tap('.card:has(.habits) .ch button'); await d.tap('.habit:nth-child(1) .hit'); await d.run(() => { document.querySelector('[name=link]').value = 'water'; }); await d.tap('Save'); await page(d, 'health'); for (let i = 0; i < 12; i++) await d.tap('Add a glass'); await d.until('the habit is ticked', () => { const h = habits().find(h => h.n === 'Drink 3L water'); return doneOn(h, today()); });
     await page(d, 'goals'); await d.tap('Add a goal'); await d.type('Goal', 'Finish 4 stories'); await d.type('Target', '4'); await d.run(() => { document.querySelector('[name=link]').value = 'books'; }); await d.tap('Save'); await d.sees('Finish 4 stories');
