@@ -55,7 +55,7 @@ flowchart LR
 - **The password** goes through PBKDF2-SHA-256 with 600,000 rounds. HKDF then splits the result into the sign-in code, which is all that Firebase Authentication gets, and the code that opens the key.
 - **Each document** (a day, a month of to-dos, the bookshelf) is one locked entry with a time stamp from the server. A device keeps a full copy and only asks for what changed since the last time.
 - **Changes merge field by field.** A mood from the phone and a glass of water from the laptop both stay. If the same field changed twice, the last one wins.
-- **[firestore.rules](firestore.rules)** lets people reach their own entries only, after they've confirmed their email address. It also limits document names, sizes and the number of photos.
+- **[firestore.rules](firestore.rules)** lets people reach their own entries only, after they've confirmed their email address. It also limits document names, sizes and the number of photos, so that one account can hold about a third of the free gigabyte at most.
 
 </details>
 
@@ -82,7 +82,7 @@ No emails are sent. The link that confirms an address appears in the terminal in
 2. On the project's overview page, add a web app (the **Web** icon). Firebase asks for a site ID on the way. It becomes the address, `https://SITE-ID.web.app`, and can't be changed. Do this before step 3, or Firebase picks the ID.
 3. Go to **Security > Authentication > Sign-in method** and switch on **Email/Password**.
 4. Go to **Security > Authentication > Templates**, edit any of the emails, click **customize action URL** and enter `https://SITE-ID.web.app/`. Don't skip this. Otherwise people choose a new password on a page by Google, which then sees it, and it won't open their planner.
-5. Go to **Databases & Storage > Firestore** and create a database in **production mode**. The privacy page says that entries are kept in Mumbai (`asia-south1`). If you choose another location, change that sentence in `web/privacy.html`. The location can't be changed later.
+5. Go to **Databases & Storage > Firestore** and create a database in **production mode**. If you're asked for an edition, choose **Standard**. The privacy page says that entries are kept in Mumbai (`asia-south1`). If you choose another location, change that sentence in `web/privacy.html`. The location can't be changed later.
 6. Create the file `web/contact.txt` with one line: your email address or a web address. The privacy page shows it to people with questions.
 7. Publish. Do the last line again whenever you've changed something; installed apps update by themselves.
 
@@ -92,7 +92,7 @@ npx firebase use --add
 npx firebase deploy
 ```
 
-If the start page says "This copy of the planner has no accounts", the web app from step 2 is missing.
+If you create an account and the page answers "This copy of the planner has no accounts", the web app from step 2 is missing.
 
 The free plan has [daily limits](https://firebase.google.com/pricing). By estimate they fit about 80 people a day. To stop new accounts, switch them off in **Security > Authentication > Settings**.
 

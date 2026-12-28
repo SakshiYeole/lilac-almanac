@@ -15,7 +15,7 @@ const SAY = {
 };
 const say = e => SAY[e && e.code] || 'That didn’t work. Try again in a moment.';
 /* locked entries can be tried offline by whoever has the database, so easy passwords are turned down */
-const weak = (p, email) => p.length < 10 ? 'Use at least 10 characters.' : new Set(p.toLowerCase()).size < 6 || /^\d+$/.test(p) || /passwor|qwert|12345|abcde|iloveyou|planner/i.test(p) || p.toLowerCase().includes(Lock.mail(email).split('@')[0]) ? 'That one is easy to guess. Three or four unrelated words work well.' : '';
+const inIt = (p, name) => name.length > 3 && p.includes(name), weak = (p, email) => p.length < 10 ? 'Use at least 10 characters.' : new Set(p.toLowerCase()).size < 6 || /^\d+$/.test(p) || /passwor|qwert|12345|abcde|iloveyou|planner/i.test(p) || inIt(p.toLowerCase(), Lock.mail(email).split('@')[0]) ? 'That one is easy to guess. Three or four unrelated words work well.' : '';
 
 /* ---------- what each step looks like ---------- */
 const go2 = (v, t) => `<button type="button" class="link" data-a="door" data-v="${v}">${t}</button>`, do2 = (a, t) => `<button type="button" class="link" data-a="${a}">${t}</button>`;

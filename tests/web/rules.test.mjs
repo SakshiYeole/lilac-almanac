@@ -46,8 +46,8 @@ test('an unconfirmed email can keep a locked key, but no entries or photos', asy
 
 test('only known names, only locked boxes, only up to a size', async () => {
   for (const n of ['settings', 'habits', 'goals', 'repeats', 'jobs', 'books', 'foods', 'money', 'savings', 'groceries', 'wins', 'board', 'todos-2027-01', 'plans-2027-12', 'money-2027-03', 'month-2027-03', 'days_2027-12-31']) await yes(setDoc(at(a, a, 'entries', n), box()));
-  for (const n of ['secrets', 'days', 'days_2027-1-5', 'days_1999-01-01', 'todos-2027', 'settings2', 'xsettings', 'goals-2027-01', 'days_2027-01-05x', 'todos-2027-01-1']) await no(setDoc(at(a, a, 'entries', n), box()));
-  for (const [n, max] of [['days_2027-01-06', 40000], ['plans-2027-01', 200000], ['jobs', 700000]]) { await yes(setDoc(at(a, a, 'entries', n), box(max))); await no(setDoc(at(a, a, 'entries', n), box(max + 1))); }
+  for (const n of ['secrets', 'days', 'days_2027-1-5', 'days_1999-01-01', 'todos-2027', 'settings2', 'xsettings', 'goals-2027-01', 'days_2027-01-05x', 'todos-2027-01-1', 'days_2027-13-01', 'days_2027-00-01', 'days_2027-01-32', 'days_2027-01-00', 'plans-2027-13', 'plans-2027-00']) await no(setDoc(at(a, a, 'entries', n), box()));
+  for (const [n, max] of [['days_2027-01-06', 40000], ['days_2026-12-31', 40000], ['days_2028-01-01', 40000], ['days_2029-01-01', 4000], ['days_2025-12-31', 4000], ['plans-2027-01', 200000], ['money-2026-12', 200000], ['plans-2099-12', 10000], ['money-2000-01', 10000], ['jobs', 700000]]) { await yes(setDoc(at(a, a, 'entries', n), box(max))); await no(setDoc(at(a, a, 'entries', n), box(max + 1))); }
   for (const bad of [{ d: 'plain text', t: serverTimestamp() }, { d: some() }, { d: some(), t: Timestamp.fromMillis(0) }, { ...box(), extra: 1 }, { t: serverTimestamp() }]) await no(setDoc(at(a, a, 'entries', 'wins'), bad));
 });
 

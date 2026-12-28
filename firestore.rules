@@ -16,10 +16,11 @@ service cloud.firestore {
         && d.v == 1 && small(d.p, 100) && small(d.c, 100) && small(d.get('p2', d.p), 100) && small(d.get('r', d.p), 100) && d.t == request.time;
     }
 
-    // only the names the planner uses, each with a size limit
+    // Only the names the planner uses, each with a size limit. 2027 and the years beside it get the most room,
+    // so that nobody can fill more than about a third of the free gigabyte. host.js knows the same sizes.
     function entrySize(name) {
-      return name.matches('^days_20[0-9]{2}-[0-9]{2}-[0-9]{2}$') ? 40000
-        : name.matches('^(todos|plans|money|month)-20[0-9]{2}-[0-9]{2}$') ? 200000
+      return name.matches('^days_20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$') ? (name.matches('^days_202[678].*$') ? 40000 : 4000)
+        : name.matches('^(todos|plans|money|month)-20[0-9]{2}-(0[1-9]|1[0-2])$') ? (name.matches('^[a-z]+-202[678].*$') ? 200000 : 10000)
         : name.matches('^(settings|habits|goals|repeats|jobs|books|foods|money|savings|groceries|wins|board)$') ? 700000 : -1;
     }
 

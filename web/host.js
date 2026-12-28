@@ -59,7 +59,7 @@ const Host = (() => {
 
   /* ---------- entries ---------- */
   const docs = new Map(); // name -> { n: how often it was saved, v: the entry (null when erased), t: when, snap: what store.js sees }
-  const feeds = {}, isDay = name => name.startsWith('days_'), limit = name => isDay(name) ? 40000 : /-\d{4}-\d\d$/.test(name) ? 200000 : 700000;
+  const feeds = {}, isDay = name => name.startsWith('days_'), near = name => /^[a-z]+[-_]202[678]/.test(name), limit = name => isDay(name) ? (near(name) ? 40000 : 4000) : /-\d{4}-\d\d$/.test(name) ? (near(name) ? 200000 : 10000) : 700000; // the same sizes as in firestore.rules
   const nameOf = path => path.split('/').slice(3).join('/').replace(/^planner\/days\//, 'days_');
   const put = (name, x) => docs.set(name, { ...x, snap: { id: isDay(name) ? name.slice(5) : name, data: () => x.v } });
   const toDisk = names => disk(['entries', 'me'], 'readwrite', s => { for (const name of names) { const { n, v, t } = docs.get(name); s('entries').put({ n, v, t }, name); } return s('me').put(me, 'me'); });
@@ -185,7 +185,7 @@ const Host = (() => {
   }
 
   /* ---------- backups, and entries that move into an account ---------- */
-  const KEY = /^(days\/20\d\d-\d\d-\d\d|(todos|plans|money|month)-20\d\d-\d\d|settings|habits|goals|repeats|jobs|books|foods|money|savings|groceries|wins|board)$/; // the same names as in firestore.rules
+  const KEY = /^(days\/20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])|(todos|plans|money|month)-20\d\d-(0[1-9]|1[0-2])|settings|habits|goals|repeats|jobs|books|foods|money|savings|groceries|wins|board)$/; // the same names as in firestore.rules
   async function backup() {
     const photos = {}; let lost = 0; for (const src of photosOn(Store.get('board'))) if (!src.startsWith('data:')) try { photos[src] = toData(await photoBytes(src)); } catch { lost++; }
     return { text: JSON.stringify({ app: 'planner-2027', saved: today(), docs: Store.docs, photos }, null, 1), lost };
