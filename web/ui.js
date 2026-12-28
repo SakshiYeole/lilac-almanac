@@ -86,7 +86,7 @@ function fieldHtml(f, v) {
   else if (f.type === 'colour') return `<fieldset class="f"><legend>${esc(f.label)}</legend>${colourPick(f.id, val)}</fieldset>`;
   else if (f.type === 'emoji') return `<fieldset class="f"><legend>${esc(f.label)}</legend><div class="emojis">${f.opts.map(e => `<label><input type="radio" name="${f.id}" value="${e}" ${e === val ? 'checked' : ''}><span>${e}</span></label>`).join('')}</div></fieldset>`;
   else if (f.type === 'check') return `<label class="f tick"><input type="checkbox" ${a} ${val ? 'checked' : ''}><span>${esc(f.label)}</span></label>`;
-  else c = `<input type="${f.type || 'text'}" ${a} value="${esc(val)}" ${f.type === 'number' ? `inputmode="decimal" step="${f.step || 'any'}" min="${f.min ?? 0}"` : `maxlength="${f.max || 200}"`} autocomplete="off">`;
+  else c = `<input type="${f.type || 'text'}" ${a} value="${esc(val)}" ${f.type === 'number' ? `inputmode="decimal" step="${f.step || 'any'}" min="${f.min ?? 0}"` : f.type === 'date' ? 'min="2000-01-01" max="2099-12-31"' : `maxlength="${f.max || 200}"`} autocomplete="off">`;
   return `<div class="f ${f.half ? 'half' : ''}"><label for="${id}">${esc(f.label)}</label>${c}${f.hint ? `<small>${esc(f.hint)}</small>` : ''}</div>`;
 }
 /* one form for adding and editing everything */
@@ -126,5 +126,5 @@ function applyTheme({ scene, tod, c1, c2 }) {
     '--card': N ? 'rgba(38,42,108,.76)' : 'rgba(255,255,255,.74)', '--edge': N ? 'rgba(255,255,255,.14)' : 'rgba(255,255,255,.9)', '--in': N ? 'rgba(255,255,255,.09)' : 'rgba(255,255,255,.6)', '--line': N ? 'rgba(255,255,255,.14)' : 'rgba(70,60,130,.13)', '--rule': N ? 'rgba(255,255,255,.26)' : 'rgba(70,60,130,.24)',
     '--shade': N ? 'rgba(4,6,40,.5)' : 'rgba(70,58,140,.24)', '--btn': N ? '#ffffff' : ink, '--btn-ink': N ? '#262a66' : '#ffffff', '--solid': N ? '#2b2f78' : mix(c1, '#ffffff', .88), '--sky0': sky[0]
   };
-  for (const k in v) r.setProperty(k, v[k]); document.documentElement.dataset.tod = tod; r.colorScheme = N ? 'dark' : 'light';
+  for (const k in v) r.setProperty(k, v[k]); document.documentElement.dataset.tod = tod; r.colorScheme = N ? 'dark' : 'light'; $('meta[name=theme-color]').content = sky[0]; // the bar around the page takes the colour of the sky
 }

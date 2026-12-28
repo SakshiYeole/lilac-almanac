@@ -182,7 +182,7 @@ const Host = (() => {
   }
 
   /* ---------- backups, and entries that move into an account ---------- */
-  const KEY = /^(days\/\d{4}-\d\d-\d\d|[a-z]+(-\d{4}-\d\d)?)$/;
+  const KEY = /^(days\/20\d\d-\d\d-\d\d|(todos|plans|money|month)-20\d\d-\d\d|settings|habits|goals|repeats|jobs|books|foods|money|savings|groceries|wins|board)$/; // the same names as in firestore.rules
   async function backup() {
     const photos = {}; let lost = 0; for (const src of photosOn(Store.get('board'))) if (!src.startsWith('data:')) try { photos[src] = toData(await photoBytes(src)); } catch { lost++; }
     return { text: JSON.stringify({ app: 'planner-2027', saved: today(), docs: Store.docs, photos }, null, 1), lost };

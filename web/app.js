@@ -2,6 +2,9 @@
 let backupText = '';
 
 /* ---------- small deeds ---------- */
+/* a picture for a new habit, from its words */
+const HINTS = [['💧', /water|drink|hydrat/i], ['📖', /read|book|page/i], ['🧘', /yoga|stretch|meditat|breath/i], ['😴', /sleep|bed|wake/i], ['🏃', /run|walk|jog|steps/i], ['💪', /gym|workout|exercise|push/i], ['✍️', /journal|write|diary/i], ['🎨', /draw|paint|sketch/i], ['🥗', /salad|vegetable|cook|healthy/i], ['🍎', /fruit/i], ['💊', /vitamin|medicine|pill|tablet/i], ['🪥', /teeth|floss|skin/i], ['🧹', /clean|tidy/i], ['📵', /phone|screen|scroll|social/i], ['🙏', /pray|grat/i], ['🎸', /guitar|piano|music|practi/i], ['💻', /code|study|learn/i], ['🐶', /dog/i], ['☎️', /call|family|friend/i]];
+const pictureFor = t => (HINTS.find(([, words]) => words.test(t)) || ['🌿'])[0];
 function setHabit(h, d, on) {
   if (doneOn(h, d) === on) return; setDay(d, { habits: { [h.id]: on } });
   const n = habits().length; if (on && d === today() && doneCount(d) === n) party(n === 1 ? 'Habit done' : `All ${n} habits done`, look().scene === 'mountain' ? 'You reached the summit.' : 'That’s everything for today.');
@@ -134,7 +137,7 @@ const SUB = {
   todo(f, v) { const id = today().slice(0, 7) + '-' + uid(); setItem(todoKey(id), id, { t: v, done: false, at: Date.now() }); }, gstep(f, v) { setItem('goals', f.dataset.g, { steps: { [uid()]: { t: v, done: false, at: Date.now() } } }); }, groc(f, v) { setItem('groceries', uid(), { t: v, done: false, at: Date.now() }); }, book(f, v) { setItem('books', uid(), { t: v, status: 'want', c: Object.keys(HUES)[list('books').length % 8], at: Date.now() }); }, win(f, v) { setItem('wins', uid(), { t: v, d: today(), at: Date.now() }); }, mgoal(f, v) { setItem('month-' + U.mm, uid(), { t: v, done: false, at: Date.now() }, 'goals'); },
   save(f, v) { const a = num(v), old = list('savings', 'log').reduce((s, x) => s + x.amt, 0), g = Store.get('savings').goal; if (!a) return; setItem('savings', uid(), { amt: a, d: today(), at: Date.now() }, 'log'); if (g && old < g && old + a >= g) party('Savings goal reached', money(g)); },
   weight(f) { const v = num(f.elements[0].value); setDay(U.d, { weight: v || null }); toast(v ? 'Weight saved' : 'Weight cleared'); },
-  welcome(f) { const p = { name: f.elements.name.value.trim() || null, word: f.elements.word.value.trim() || null, started: true }; const now = Date.now(); f.querySelectorAll('[data-g]').forEach((x, i) => x.value.trim() && setItem('goals', uid(), { t: x.value.trim(), type: 'steps', c: Object.keys(HUES)[i], at: now + i })); f.querySelectorAll('[data-h]').forEach((x, i) => x.value.trim() && setItem('habits', uid(), { n: x.value.trim(), e: EMOJI[i], c: Object.keys(HUES)[i], at: now + i })); Store.patch('settings', p); party(p.name ? `Hello, ${p.name}` : 'Welcome', 'Your planner is ready.'); }
+  welcome(f) { const p = { name: f.elements.name.value.trim() || null, word: f.elements.word.value.trim() || null, started: true }; const now = Date.now(); f.querySelectorAll('[data-g]').forEach((x, i) => x.value.trim() && setItem('goals', uid(), { t: x.value.trim(), type: 'steps', c: Object.keys(HUES)[i], at: now + i })); f.querySelectorAll('[data-h]').forEach((x, i) => x.value.trim() && setItem('habits', uid(), { n: x.value.trim(), e: pictureFor(x.value), c: Object.keys(HUES)[i], at: now + i })); Store.patch('settings', p); party(p.name ? `Hello, ${p.name}` : 'Welcome', 'Your planner is ready.'); }
 };
 
 /* ---------- calendar files ---------- */

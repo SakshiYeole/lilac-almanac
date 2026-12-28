@@ -112,6 +112,17 @@ const settingsCard = () => Host.mode === 'account'
   ? card('wide', 'Account', '', `<p>Signed in as <b>${esc(Host.account.email)}</b>. Your entries are locked on this device before they’re sent, and only your password or recovery code opens them.</p><div class="chipset"><button type="button" class="btn soft" data-a="passNew">Change password</button><button type="button" class="btn soft" data-a="codeNew">New recovery code</button><button type="button" class="btn ghost" data-a="signOut">Sign out</button><button type="button" class="btn ghost" data-a="accountDel">Delete account</button></div>${legal}`)
   : card('wide', 'Use it on your other devices', '', `<p>With a free account, your laptop and phone show the same planner. What’s here moves along, locked so only you can read it.</p><div class="chipset"><button type="button" class="btn" data-a="door" data-v="signup">Create an account</button><button type="button" class="btn soft" data-a="door" data-v="signin">Sign in</button></div>${legal}`);
 
+/* ---------- the site's files stay on this device; a new version takes over when nobody is looking ---------- */
+if ('serviceWorker' in navigator) {
+  const sw = navigator.serviceWorker, had = !!sw.controller; let fresh = false, asked = Date.now();
+  sw.register('sw.js', { updateViaCache: 'none' }).catch(() => { }); sw.addEventListener('controllerchange', () => { fresh = had; });
+  const calm = () => !door.at && !$('#sheet').open && !Host.account.unsent() && ![...$('.app').querySelectorAll('input,textarea')].some(i => i.value !== i.defaultValue);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { if (fresh && calm()) location.reload(); }
+    else if (Date.now() - asked > 3600000) { asked = Date.now(); sw.ready.then(r => r.update()).catch(() => { }); }
+  });
+}
+
 /* ---------- start ---------- */
 Host.onAgain(why => show('again', { email: Host.account.email, note: why === 'key' ? 'This planner was started again on another device. Sign in to open it here.' : '' }));
 (async () => {

@@ -1,0 +1,74 @@
+/* The planner as a person uses it, in a real browser at laptop and phone size. Needs Chrome; without it these tests are skipped.
+   SHOTS=some/folder npm test also saves a picture of every page. */
+import { describe, test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+import { CHROME, launch } from './chrome.mjs';
+import { link } from './device.mjs';
+
+const picture = fileURLToPath(new URL('../../web/icons/icon-512.png', import.meta.url)), PASSWORD = 'green lamp seven rivers', PAGES = ['today', 'calendar', 'goals', 'health', 'calories', 'bookshelf', 'job-hunt', 'finances', 'vision-board', 'year', 'monthly-reset', 'preferences'];
+const nap = ms => new Promise(r => setTimeout(r, ms)), saved = d => d.until('everything is saved', () => Store.status !== 'saving' && !Host.account.unsent()), wide = d => d.run(() => document.documentElement.scrollWidth - innerWidth);
+const page = async (d, name) => { await d.run(n => { location.hash = n; }, name); await d.until('the page ' + name, n => U.route === n && document.querySelectorAll('#page .card').length > 0, name); };
+let c; before(async () => { if (CHROME) c = await launch(); }); after(async () => { if (c) await c.close(); setTimeout(() => process.exit(), 200).unref(); });
+
+/* a planner on this device only, set up like a first-time visitor would */
+async function visitor(width) {
+  const d = await c.device(width); await d.go(); if (width < 640) { await d.sees('Put the planner on your iPhone'); await d.shot('start-install'); await d.tap('Continue in the browser instead'); } await d.sees('A planner for your 2027'); await d.shot('start');
+  await d.tap('Use it on this device only'); await d.sees('Set up your planner'); await d.shot('welcome'); await d.type('What’s your name?', 'Tester'); await d.type('One word for how you want 2027 to feel', 'steady');
+  for (const [k, v] of Object.entries({ 'Goal 1': 'Read 12 books', 'Goal 2': 'Get a better job', 'Habit 1': 'Drink 3L water', 'Habit 2': 'Read 10 pages', 'Habit 3': 'Sleep by 11' })) await d.type(k, v);
+  await d.tap('Start my 2027'); await d.sees('Tester'); return d;
+}
+/* from the start page to an open account */
+async function signUp(d, email) {
+  await d.type('Email', email); await d.type('Password', PASSWORD); await d.tap('[name=ok]'); await d.shot('signup'); await d.tap('Create account'); await d.sees('Confirm your email'); await d.shot('confirm');
+  const other = await c.device(375); await other.go('/?mode=verifyEmail&oobCode=' + await link(email, 'VERIFY_EMAIL')); await other.sees('Email confirmed'); await other.shot('confirmed'); await other.close();
+  await d.tap('I’ve opened the link'); await d.sees('Save your recovery code'); await d.shot('code'); const code = await d.run(() => document.querySelector('.rcode').textContent); await d.tap('[name=ok]'); await d.tap('Open my planner'); return code;
+}
+async function signIn(d, email, password = PASSWORD) { await d.go(); if (d.width < 640) await d.tap('Continue in the browser instead'); await d.tap('Sign in'); await d.sees('Forgot your password?'); await d.type('Email', email); await d.type('Password', password); await d.shot('signin'); await d.tap('Sign in'); }
+
+describe('in a browser', { concurrency: 3, skip: !CHROME && 'Chrome isn’t installed' }, () => {
+  for (const width of [1280, 375]) test(`every page works on this device only, ${width} px wide`, async () => {
+    const d = await visitor(width), has = d.sees;
+    await d.type('Add something to do', 'Zebra task'); await d.tap('Add'); await has('Zebra task'); for (const i of [1, 2, 3]) await d.tap(`.habit:nth-child(${i}) .hit`); await has('All 3 habits done');
+    await d.type('main textarea', 'A line in the journal'); await d.tap('.moods button'); await d.shot('today', true);
+    await page(d, 'goals'); await d.tap('More progress on Read'); await d.until('the goal moves', () => goals().some(g => goalPct(g) > 0));
+    await page(d, 'health'); await d.tap('Add a glass'); await d.until('a glass of water', () => day(today()).water === 1);
+    await page(d, 'calories'); await d.type('#food-in', '2 idli and a banana'); await d.tap('[data-a=foodAll]'); await d.until('two foods', () => Object.keys(day(today()).food || {}).length === 2); assert.equal(await d.run(() => !!document.querySelector('#food-photo')), false);
+    await page(d, 'finances'); await d.tap('Add spending'); await d.type('#sheet [name=amt]', '250'); await d.type('What for', 'Zebra spend'); await d.tap('Save'); await has('Zebra spend');
+    await page(d, 'vision-board'); await d.files('#photo', [picture]); await d.until('the photo shows', () => { const i = document.querySelector('.bi img'); return i && i.src.startsWith('blob:') && i.naturalWidth > 100; });
+    const bad = []; for (const p of PAGES) { await page(d, p); await nap(80); const over = await wide(d); if (over > 0) bad.push(`${p} is ${over} px too wide`); await d.shot(p, true); } assert.deepEqual(bad, []);
+    await page(d, 'today'); await saved(d); await d.reload(); await has('Zebra task'); assert.equal(await d.run(() => document.querySelector('main textarea').value), 'A line in the journal'); await d.until('Besley', () => document.fonts.check('600 20px Besley') && [...document.fonts].some(f => f.status === 'loaded'));
+    await d.until('kept for offline use', () => navigator.serviceWorker.controller); await d.offline(true); await d.reload(); await has('Zebra task'); await page(d, 'vision-board'); await d.until('the photo is still here', () => document.querySelector('.bi img').naturalWidth > 100); await d.offline(false); assert.deepEqual(d.errors, []); await d.close();
+  });
+
+  test('links between pages: water ticks its habit, a finished book moves the goal, a job step is in the calendar', async () => {
+    const d = await visitor(1280); await d.tap('.card:has(.habits) .ch button'); await d.tap('.habit:nth-child(1) .hit'); await d.run(() => { document.querySelector('[name=link]').value = 'water'; }); await d.tap('Save'); await page(d, 'health'); for (let i = 0; i < 12; i++) await d.tap('Add a glass'); await d.until('the habit is ticked', () => { const h = habits().find(h => h.n === 'Drink 3L water'); return doneOn(h, today()); });
+    await page(d, 'goals'); await d.tap('Add a goal'); await d.type('Goal', 'Finish 4 stories'); await d.type('Target', '4'); await d.run(() => { document.querySelector('[name=link]').value = 'books'; }); await d.tap('Save'); await d.sees('Finish 4 stories');
+    const pct = () => d.run(() => goalPct(goals().find(g => g.link === 'books'))), before = await pct(); await page(d, 'bookshelf'); await d.tap('Add a book'); await d.type('Title', 'Dune'); await d.tap('Save'); await d.sees('Dune'); await d.run(() => ACT.bookDone({ id: list('books')[0].id })); await nap(100); assert.ok(await pct() > before, `${before} to ${await pct()}`);
+    await page(d, 'job-hunt'); await d.tap('Add a job'); await d.type('Role', 'Designer'); await d.type('Company', 'Acme'); await d.type('Next step', 'Interview'); await d.run(() => { document.querySelector('[name=nextDate]').value = today(); }); await d.tap('Save'); await d.sees('Designer'); await page(d, 'today'); await d.sees('Interview with Acme'); await d.close();
+  });
+
+  test('a stranger’s path: try it, create an account, find everything on the phone, use it offline', async () => {
+    const email = `rosa-${Date.now()}@example.com`, d = await visitor(1280); await d.type('Add something to do', 'Zebra task'); await d.tap('Add'); await d.sees('Zebra task'); await page(d, 'vision-board'); await d.files('#photo', [picture]); await d.until('the photo', () => list('board').length === 1); await saved(d);
+    await page(d, 'preferences'); await d.tap('Create an account'); await signUp(d, email); await d.sees('Settings'); await page(d, 'today'); await d.sees('Zebra task'); await d.until('the copy on this device is gone', () => !localStorage.getItem('p27c-local') && Store.status === 'saved');
+    const p = await c.device(375); await signIn(p, email); await p.sees('Zebra task'); await page(p, 'vision-board'); await p.until('the photo came along', () => document.querySelector('.bi img').naturalWidth > 100); await page(p, 'today'); const t = Date.now(); await p.tap('.habit .hit'); await d.until('the tick arrives', () => document.querySelector('.habit .hit').getAttribute('aria-checked') === 'true'); assert.ok(Date.now() - t < 2000);
+    await saved(p); await p.until('kept for offline use', () => navigator.serviceWorker.controller); await p.reload(); await p.sees('Zebra task'); await p.offline(true); await p.reload(); await p.sees('Zebra task'); await p.type('Add something to do', 'Written on the train'); await p.tap('Add'); await p.sees('Written on the train'); await nap(600); assert.notEqual(await p.run(() => Store.status), 'saved'); await p.shot('offline');
+    await p.offline(false); await d.sees('Written on the train'); await saved(p); await page(p, 'preferences'); await p.shot('settings-account', true); await p.close(); await d.close();
+  });
+
+  test('account settings: new password, new code, backup and restore, sign out, delete', async () => {
+    const email = `sam-${Date.now()}@example.com`, d = await c.device(1280); await d.go(); await d.tap('Create a free account'); const old = await signUp(d, email); await d.sees('Set up your planner'); await d.type('What’s your name?', 'Sam'); await d.type('Habit 1', 'Walk'); await d.tap('Start my 2027'); await d.sees('Sam');
+    await page(d, 'preferences'); await d.tap('Change password'); await d.type('Password now', 'not my password'); await d.type('New password', 'brown gate four winds'); await d.tap('Save'); await d.sees('The current password isn’t right.'); await d.tap('Change password'); await d.type('Password now', PASSWORD); await d.type('New password', 'brown gate four winds'); await d.tap('Save'); await d.sees('Password changed.');
+    await d.tap('New recovery code'); const code = await d.run(() => document.querySelector('.rcode').textContent); assert.notEqual(code, old); await d.shot('new-code'); await d.tap('#sheet .tick'); await d.tap('Use this code'); await d.sees('New recovery code saved.');
+    await d.run(() => { Host.saveFile = async (name, text) => { window.file = { name, text }; return true; }; }); await d.tap('Download a backup'); await d.shot('backup'); await d.until('the file is ready', () => !document.querySelector('#bk-save').disabled); await d.tap('Save the file'); const file = await d.run(() => window.file); assert.match(file.name, /^planner-backup-\d{4}-\d\d-\d\d\.json$/); assert.equal(JSON.parse(file.text).docs.settings.name, 'Sam');
+    await d.tap('Erase everything'); await d.tap('#sheet .tick'); await d.tap('#sheet .btn:not([type=button])'); await d.sees('Set up your planner'); await d.run(async text => { const dt = new DataTransfer(); dt.items.add(new File([text], 'b.json', { type: 'application/json' })); await CHG.restore({ files: dt.files, value: '' }); }, file.text); await nap(300); await d.shot('restored'); await d.until('Sam is back', () => S().name === 'Sam' && habits().length === 1); await saved(d);
+    await d.reload(); await d.sees('Sam'); await page(d, 'preferences'); await d.tap('Sign out'); await d.shot('signout'); await d.tap('#sheet .btn:not([type=button])'); await d.sees('A planner for your 2027'); assert.equal(await d.run(async () => (await indexedDB.databases()).length && await new Promise(r => { const q = indexedDB.open('planner'); q.onsuccess = () => { const s = q.result.transaction('entries').objectStore('entries').count(); s.onsuccess = () => { q.result.close(); r(s.result); }; }; })), 0);
+    await signIn(d, email, 'brown gate four winds'); await d.sees('Sam'); await page(d, 'preferences'); await d.tap('Delete account'); await d.type('Password', 'brown gate four winds'); await d.tap('#sheet .tick'); await d.shot('delete'); await d.tap('#sheet .btn:not([type=button])'); await d.sees('A planner for your 2027'); await signIn(d, email, 'brown gate four winds'); await d.sees('don’t fit together'); await d.close();
+  });
+
+  test('the forgotten-password pages lead back in with the recovery code', async () => {
+    const email = `tess-${Date.now()}@example.com`, d = await c.device(375); await d.go(); await d.tap('Continue in the browser instead'); await d.tap('Create a free account'); const code = await signUp(d, email); await d.sees('Set up your planner'); await d.type('What’s your name?', 'Tess'); await d.tap('Start my 2027'); await saved(d); await page(d, 'preferences'); await d.tap('Sign out'); await d.tap('#sheet .btn:not([type=button])');
+    await d.tap('Continue in the browser instead'); await d.tap('Sign in'); await d.tap('Forgot your password?'); await d.type('Email', email); await d.shot('forgot'); await d.tap('Send the link'); await d.sees('Look in your inbox'); await d.go('/?mode=resetPassword&oobCode=' + await link(email, 'PASSWORD_RESET')); await d.sees('Choose a new password'); await d.type('New password', 'password12345'); await d.tap('Save the new password'); await d.sees('easy to guess'); await d.type('New password', 'third key of march'); await d.shot('reset'); await d.tap('Save the new password'); await d.sees('Password changed'); await d.shot('changed');
+    await d.tap('Sign in here'); await d.type('Password', 'third key of march'); await d.tap('Sign in'); await d.sees('Enter your recovery code'); await d.type('Recovery code', 'AAAAA-AAAAA-AAAAA-AAAAA-AAAAA'); await d.tap('Open my planner'); await d.sees('doesn’t open your planner'); await d.shot('locked'); await d.tap('I don’t have the code'); await d.sees('Start again with an empty planner?'); await d.shot('over'); await d.tap('Back'); await d.type('Recovery code', code); await d.tap('Open my planner'); await d.sees('Tess'); await d.close();
+  });
+});

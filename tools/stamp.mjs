@@ -14,9 +14,10 @@ if (existsSync(root + 'node_modules/firebase')) for (const f of ['app', 'auth', 
 
 const files = dir => readdirSync(web + dir, { withFileTypes: true }).flatMap(e => e.isDirectory() ? files(dir + e.name + '/') : [dir + e.name]);
 const list = files('').filter(f => /\.(html|css|js|woff2|png|svg|webmanifest)$/.test(f) && f !== 'sw.js' && !f.startsWith('screens/')).sort();
+const first = list.filter(f => !/^(vendor|icons)\/|latin-ext/.test(f)); // needed to open the planner; the rest is kept once it has been used
 const version = createHash('sha256').update(list.map(f => f + createHash('sha256').update(readFileSync(web + f)).digest('hex')).join()).digest('hex').slice(0, 10);
 if (existsSync(web + 'sw.js')) {
-  const sw = readFileSync(web + 'sw.js', 'utf8').replace(/const VERSION = .*;/, `const VERSION = '${version}';`).replace(/const FILES = .*;/, `const FILES = ${JSON.stringify(list.map(f => f === 'index.html' ? './' : f))};`);
+  const sw = readFileSync(web + 'sw.js', 'utf8').replace(/const VERSION = .*;/, `const VERSION = '${version}';`).replace(/const FILES = .*;/, `const FILES = ${JSON.stringify(first.map(f => f === 'index.html' ? './' : f))};`);
   writeFileSync(web + 'sw.js', sw);
 }
 console.log(`${list.length} files, version ${version}`);
