@@ -1,0 +1,44 @@
+rules_version = '2';
+
+// Who may do what in the database. Everything stored is locked on the person's own device;
+// these rules also keep people out of each other's folders and keep every folder small.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function mine(id) { return request.auth != null && request.auth.uid == id; }
+    function confirmed(id) { return mine(id) && request.auth.token.email_verified == true; }
+    function small(x, max) { return x is bytes && x.size() <= max; }
+    function locked(d, max) { return d.keys().hasOnly(['d', 't']) && small(d.d, max) && d.t == request.time; }
+
+    // the data key, locked with the password (p, and p2 while it is being changed) and with the recovery code (r)
+    function keyBox(d) {
+      return d.keys().hasAll(['v', 'p', 'c', 't']) && d.keys().hasOnly(['v', 'p', 'p2', 'r', 'c', 't'])
+        && d.v == 1 && small(d.p, 100) && small(d.c, 100) && small(d.get('p2', d.p), 100) && small(d.get('r', d.p), 100) && d.t == request.time;
+    }
+
+    // only the names the planner uses, each with a size limit
+    function entrySize(name) {
+      return name.matches('^days_20[0-9]{2}-[0-9]{2}-[0-9]{2}$') ? 40000
+        : name.matches('^(todos|plans|money|month)-20[0-9]{2}-[0-9]{2}$') ? 200000
+        : name.matches('^(settings|habits|goals|repeats|jobs|books|foods|money|savings|groceries|wins|board)$') ? 700000 : -1;
+    }
+
+    match /users/{id} {
+      allow get, delete: if mine(id);
+      allow create: if mine(id) && keyBox(request.resource.data);
+      // c proves which data key is inside, so an update can never swap the key by accident
+      allow update: if mine(id) && keyBox(request.resource.data) && request.resource.data.c == resource.data.c;
+
+      match /entries/{name} {
+        allow read, delete: if confirmed(id);
+        allow create, update: if confirmed(id) && locked(request.resource.data, entrySize(name));
+      }
+
+      // 60 places for photos; a photo is never replaced, only added or deleted
+      match /photos/{place} {
+        allow get, delete: if confirmed(id);
+        allow create: if confirmed(id) && place.matches('^[0-5][0-9]$') && locked(request.resource.data, 900000);
+      }
+    }
+  }
+}

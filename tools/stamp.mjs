@@ -1,0 +1,22 @@
+/* Run before publishing: node tools/stamp.mjs
+   1. Copies Firebase's browser files from node_modules into web/vendor (the version in package.json).
+   2. Writes the list of site files and a version into web/sw.js, so installed apps notice a new version. */
+import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('..', import.meta.url)), web = root + 'web/';
+mkdirSync(web + 'vendor', { recursive: true });
+if (existsSync(root + 'node_modules/firebase')) for (const f of ['app', 'auth', 'firestore']) {
+  const code = readFileSync(`${root}node_modules/firebase/firebase-${f}.js`, 'utf8').replace(/https:\/\/www\.gstatic\.com\/firebasejs\/[\d.]+\/firebase-app\.js/g, './firebase-app.js').replace(/\n\/\/# sourceMappingURL=.*\s*$/, '\n');
+  writeFileSync(`${web}vendor/firebase-${f}.js`, code);
+}
+
+const files = dir => readdirSync(web + dir, { withFileTypes: true }).flatMap(e => e.isDirectory() ? files(dir + e.name + '/') : [dir + e.name]);
+const list = files('').filter(f => /\.(html|css|js|woff2|png|svg|webmanifest)$/.test(f) && f !== 'sw.js' && !f.startsWith('screens/')).sort();
+const version = createHash('sha256').update(list.map(f => f + createHash('sha256').update(readFileSync(web + f)).digest('hex')).join()).digest('hex').slice(0, 10);
+if (existsSync(web + 'sw.js')) {
+  const sw = readFileSync(web + 'sw.js', 'utf8').replace(/const VERSION = .*;/, `const VERSION = '${version}';`).replace(/const FILES = .*;/, `const FILES = ${JSON.stringify(list.map(f => f === 'index.html' ? './' : f))};`);
+  writeFileSync(web + 'sw.js', sw);
+}
+console.log(`${list.length} files, version ${version}`);

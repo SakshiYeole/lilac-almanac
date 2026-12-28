@@ -1,6 +1,5 @@
 /* Wiring: what each tap does, routing, and start-up. */
-let assetsNS = null, downNS = null;
-const UPLOADS = () => Store.mode === 'local' || !!assetsNS, SAVES = () => Store.mode === 'local' || !!downNS;
+let backupText = '';
 
 /* ---------- small deeds ---------- */
 function setHabit(h, d, on) {
@@ -93,12 +92,14 @@ const ACT = {
   bSticker() { openSheet(`${sheetHead('Add a sticker')}<div class="stks">${Object.keys(STICK).map(k => `<button type="button" data-a="bStick" data-v="${k}" aria-label="${k}"><svg viewBox="0 0 100 100">${STICK[k]}</svg></button>`).join('')}</div>`); }, bStick(e) { closeSheet(); addBoard({ k: 'sticker', s: e.v, w: 11 }); },
   bNone() { U.sel = null; render(); }, bTurn(e) { const i = boardSel(); setItem('board', i.id, { r: ((i.r || 0) + +e.n) % 360 }); }, bSize(e) { const i = boardSel(); setItem('board', i.id, { w: clamp(Math.round(i.w * (+e.n > 0 ? 1.12 : 1 / 1.12) * 10) / 10, 5, 90) }); }, bFront() { setItem('board', U.sel, { z: Date.now() }); },
   bEdit() { const i = boardSel(); openForm({ title: i.k === 'photo' ? 'Caption' : 'Edit', fields: i.k === 'photo' ? [{ id: 'cap', label: 'Caption', max: 60 }] : [{ id: 't', label: i.k === 'note' ? 'Note' : 'Words', type: i.k === 'note' ? 'area' : 'text', req: true, max: i.k === 'note' ? 280 : 40 }, { id: 'c', label: 'Colour', type: 'colour' }], values: i, save: v => setItem('board', i.id, v), del: () => ACT.bDel() }); },
-  bDel() { const i = boardSel(), id = i.id, old = clone(Store.get('board').items[id]); U.sel = null; setItem('board', id, null); let back = false; toast('Deleted', () => { back = true; setItem('board', id, old); }); if (i.k === 'photo' && assetsNS && !i.src.startsWith('data:')) setTimeout(() => { if (!back && !list('board').some(q => q.src === i.src)) assetsNS.delete(i.src).catch(() => { }); }, 9000); },
+  bDel() { const i = boardSel(), id = i.id, old = clone(Store.get('board').items[id]); U.sel = null; setItem('board', id, null); let back = false; toast('Deleted', () => { back = true; setItem('board', id, old); }); if (i.k === 'photo' && !i.src.startsWith('data:')) setTimeout(() => { if (!back && !list('board').some(q => q.src === i.src)) Host.assets().delete(i.src).catch(() => { }); }, 9000); },
   async backup() {
-    const data = JSON.stringify({ app: 'planner-2027', saved: today(), docs: Store.docs }, null, 1), filename = `planner-backup-${today()}.json`;
-    try { if (downNS) await downNS.save({ filename, data }); else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' })); a.download = filename; a.click(); } toast('Backup ready. Photos stay online and aren’t in the file.'); } catch (e) { if (e && e.code !== 'declined') toast('The backup didn’t download. Try again from a computer.'); }
+    openSheet(`${sheetHead('Download a backup')}<div class="form"><p>One file with everything in your planner, photos included. It isn’t locked: anyone who opens it can read it, so keep it somewhere private.</p><p class="hint" id="bk-note" role="status">Getting it ready…</p><div class="formbar"><button type="button" class="btn" id="bk-save" data-a="backupSave" disabled>Save the file</button></div></div>`);
+    const b = await Host.backup().catch(() => null), save = $('#bk-save'); if (!save) return; backupText = b ? b.text : ''; save.disabled = !b;
+    $('#bk-note').textContent = !b ? 'The backup couldn’t be made. Close this and try again.' : b.lost ? `${plural(b.lost, 'photo')} couldn’t be reached and ${b.lost === 1 ? 'is' : 'are'} missing from the file. Connect to the internet and try again to get everything.` : '';
   },
-  wipe() { openForm({ title: 'Erase everything', fields: [{ id: 'ok', label: 'Yes, delete all my goals, habits, plans, moods and notes. This can’t be undone.', type: 'check' }], saveLabel: 'Erase everything', save: v => { if (!v.ok) { toast('Nothing was erased. Tick the box first.'); return; } Store.wipe(); location.hash = 'today'; } }); },
+  async backupSave() { if (await Host.saveFile(`planner-backup-${today()}.json`, backupText)) { closeSheet(); toast('Backup ready'); } },
+  wipe() { openForm({ title: 'Erase everything', fields: [{ id: 'ok', label: 'Yes, delete all my goals, habits, plans, moods and notes. This can’t be undone.', type: 'check' }], saveLabel: 'Erase everything', save: v => { if (!v.ok) { toast('Nothing was erased. Tick the box first.'); return; } if (Host.mode !== 'account') Host.dropLocalPhotos(); else if (!navigator.onLine) { toast('Erasing needs the internet. Connect and try again.'); return; } Store.wipe(); location.hash = 'today'; } }); },
   ...FOOD_ACT
 };
 
@@ -111,15 +112,16 @@ const CHG = {
   jobStage(el, e) { setItem('jobs', e.id, { stage: el.value }); if (el.value === 'offer') party('Job offer', byId('jobs', e.id).co || byId('jobs', e.id).role || ''); }, cur(el) { Store.patch('settings', { cur: el.value }); }, week(el) { Store.patch('settings', { week: +el.value }); },
   async photo(el) {
     const files = [...el.files]; el.value = ''; for (const f of files) {
-      toast('Adding your photo…'); try {
-        const bmp = await createImageBitmap(f), local = !assetsNS, k = Math.min(1, (local ? 700 : 1400) / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-        const src = local ? c.toDataURL('image/jpeg', .8) : (await assetsNS.upload(await new Promise(r => c.toBlob(r, 'image/jpeg', .86)), { type: 'image/jpeg' })).id;
-        addBoard({ k: 'photo', src, w: 25, cap: '' }); toast('Photo added');
-      } catch (e) { toast(e && e.code === 'quota_or_state' ? 'Your photo storage is full. Delete a photo and try again.' : 'That photo couldn’t be added. Try a JPG or PNG.'); }
+      toast('Adding your photo…'); try { const src = (await Host.assets().upload(await Host.shrink(f))).id; addBoard({ k: 'photo', src, w: 25, cap: '' }); toast('Photo added'); }
+      catch (e) { toast(e && e.code === 'quota_or_state' ? 'Your photo storage is full. Delete a photo and try again.' : e && /offline|unavailable|revoked/.test(e.code) ? 'The photo couldn’t be sent. Check your connection and try again.' : 'That photo couldn’t be added. Try a JPG or PNG.'); }
     }
   },
   async ics(el) { const f = el.files[0]; el.value = ''; if (!f) return; try { const n = importIcs(await f.text()); toast(n ? `${plural(n, 'plan')} added to 2027` : 'No plans in 2027 were found in that file.'); } catch { toast('That file couldn’t be read. Export your calendar as an .ics file and try again.'); } },
-  async restore(el) { const f = el.files[0]; el.value = ''; if (!f) return; try { const j = JSON.parse(await f.text()); if (j.app !== 'planner-2027' || !isObj(j.docs)) throw 0; let n = 0; for (const k in j.docs) if (/^(days\/\d{4}-\d\d-\d\d|[a-z]+(-\d{4}-\d\d)?)$/.test(k) && isObj(j.docs[k])) { Store.patch(k, j.docs[k], true); n++; } Store.emit('restore'); toast(n ? 'Backup restored' : 'That backup is empty.'); } catch { toast('That isn’t a planner backup file.'); } }
+  async restore(el) {
+    const f = el.files[0]; el.value = ''; if (!f) return; let j; try { j = JSON.parse(await f.text()); if (j.app !== 'planner-2027' || !isObj(j.docs)) throw 0; } catch { toast('That isn’t a planner backup file.'); return; }
+    toast('Restoring your backup…'); try { const { n, lost } = await Host.bring(j.docs, isObj(j.photos) ? j.photos : {}); toast(!n ? 'That backup is empty.' : lost ? `Backup restored, but ${plural(lost, 'photo')} ${lost === 1 ? 'isn’t' : 'aren’t'} in the file. Add ${lost === 1 ? 'it' : 'them'} again.` : 'Backup restored'); }
+    catch (e) { toast(e && e.code === 'quota_or_state' ? 'Your photo storage is full. Everything but some photos is restored.' : 'Everything but the photos is restored. Connect to the internet and restore it again to get them.'); }
+  }
 };
 const INP = {
   ...FOOD_INP,
@@ -163,7 +165,7 @@ function paint() {
   if (k !== artKey) { artKey = k; const im = new Image(); im.alt = ''; im.onload = () => { const a = $('#art'), old = [...a.children]; a.append(im); setTimeout(() => old.forEach(o => o.remove()), 700); }; im.src = thumb(l.scene, l.tod); }
   morph($('#live'), sceneLive(l.scene, l.tod, l.c1, l.c2, doneCount(U.d), habits().length));
 }
-const STAT = { saved: 'Saved', saving: 'Saving…', local: 'Saved on this device', retry: 'Not saved yet, still trying', offline: 'Can’t reach your planner', blocked: 'Changes can’t be saved here', full: 'Storage is full' };
+const STAT = { saved: 'Saved', saving: 'Saving…', local: 'Saved on this device', retry: 'Kept here, not sent yet', offline: 'Can’t reach your account', blocked: 'Changes can’t be saved', full: 'Storage is full' };
 function nav() {
   const w = (S().word || '').trim();
   morph($('#side'), `<a class="brand" href="#today" aria-label="2027 planner">${dots('2027', 'n30')}${w ? `<em>${esc(w)}</em>` : ''}</a><div class="links">${PAGES.map(([k, n]) => `<a href="#${k}" ${k === U.route ? 'aria-current="page"' : ''} title="${n}">${ic(k, 21)}<span>${n}</span></a>`).join('')}</div><p class="stat ${/saved|saving|local/.test(Store.status) ? '' : 'bad'}" role="status"><i></i><span>${STAT[Store.status] || ''}</span></p>`);
@@ -214,13 +216,10 @@ document.addEventListener('keydown', ev => {
 let lastDay = today(), lastTod = autoTod();
 setInterval(() => { const c = $('#clock'); if (c) c.textContent = new Date().toTimeString().slice(0, 5); const n = today(), t = autoTod(); if (n !== lastDay) { if (U.d === lastDay) U.d = n; lastDay = n; render(); } if (t !== lastTod) { lastTod = t; render(); } }, 15000);
 
-/* ---------- start ---------- */
-function start(saved) {
-  applyTheme(look()); if (saved && saved.u) Object.assign(U, saved.u, { sel: null }); let drafts = saved && saved.f;
-  Store.on(why => { if (why === 'status') { if (Store.mode !== 'loading') nav(); if (U.route === 'preferences') render(); return; } if (why === 'load') { clearTimeout(slow); document.body.classList.remove('loading'); route(true); if (drafts) { for (const [id, v] of drafts) { const e = document.getElementById(id); if (e && !e.value) e.value = v; } drafts = null; } return; } render(); });
+/* ---------- start: called by start.js once it is clear where the entries are kept ---------- */
+function start() {
+  applyTheme(look());
+  Store.on(why => { if (why === 'status') { if (Store.mode !== 'loading') nav(); if (U.route === 'preferences') render(); return; } if (why === 'load') { clearTimeout(slow); document.body.classList.remove('loading'); route(true); return; } render(); });
   const slow = setTimeout(() => { $('#loadmsg').textContent = 'Still connecting. Check your internet connection.'; }, 10000);
   Store.start().catch(() => { $('#loadmsg').textContent = 'Your planner couldn’t be opened. Reload the page to try again.'; });
-  if (window.claude && claude.use) { startClaude(); claude.use('assets').then(a => { assetsNS = a; render(); }).catch(() => { }); claude.use('downloads').then(a => { downNS = a; render(); }).catch(() => { }); }
-  const hot = window.claude && claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ u: { ...U, sel: null }, f: [...document.querySelectorAll('[data-draft]')].filter(e => e.id && e.value).map(e => [e.id, e.value]) }));
 }
-{ const hot = window.claude && claude.hot; if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {}); }
