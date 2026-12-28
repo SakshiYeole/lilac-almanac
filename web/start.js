@@ -109,7 +109,7 @@ Object.assign(ACT, {
   /* the account card in Settings */
   passNew() { openForm({ title: 'Change password', fields: [{ id: 'now', label: 'Password now', type: 'password', req: true }, { id: 'then', label: 'New password', type: 'password', req: true, hint: 'At least 10 characters. Three or four unrelated words work well.' }], save: async v => { const w = weak(v.then, Host.account.email); if (w) return toast(w); toast('Changing your password…'); try { await Host.account.changePassword(v.now, v.then); toast('Password changed. Your other devices ask for it within an hour.'); } catch (e) { toast(e.code === 'wrong' ? 'The current password isn’t right.' : say(e)); } } }); },
   codeNew() { door.code = Host.account.newCode(); openSheet(`${sheetHead('New recovery code')}<form class="form" data-s="codeNew"><p>If you forget your password, this code opens your planner. It replaces the one you have.</p>${codeBox()}<label class="f tick"><input type="checkbox" required><span>It’s saved somewhere safe</span></label><div class="formbar"><button class="btn">Use this code</button></div></form>`); },
-  signOut() { openForm({ title: 'Sign out', fields: [], extra: `<p>Your planner stays in your account and is removed from this device.</p>${Host.account.unsent() ? '<p><b>Some changes haven’t been sent yet. Signing out now deletes them.</b></p>' : ''}`, saveLabel: 'Sign out', save: async () => { await Host.account.signOut(); location.reload(); } }); },
+  signOut() { openForm({ title: 'Sign out', fields: [], extra: `<p>Your planner stays in your account and is removed from this device.</p>${Host.account.unsent(true) ? '<p><b>Some changes haven’t been sent yet. Signing out now deletes them.</b></p>' : ''}`, saveLabel: 'Sign out', save: async () => { await Host.account.signOut(); location.reload(); } }); },
   accountDel() { openForm({ title: 'Delete account', fields: [{ id: 'now', label: 'Password', type: 'password', req: true }, { id: 'ok', label: 'Yes, delete my account and everything in it. This can’t be undone.', type: 'check' }], saveLabel: 'Delete account', save: async v => { if (!v.ok) return toast('Nothing was deleted. Tick the box first.'); toast('Deleting your account…'); try { await Host.account.remove(v.now); location.reload(); } catch (e) { toast(e.code === 'wrong' ? 'That password isn’t right. Nothing was deleted.' : say(e)); } } }); }
 });
 const settingsCard = () => Host.mode === 'account'
@@ -118,9 +118,9 @@ const settingsCard = () => Host.mode === 'account'
 
 /* ---------- the site's files stay on this device; a new version takes over when nobody is looking ---------- */
 if ('serviceWorker' in navigator) {
-  const sw = navigator.serviceWorker, had = !!sw.controller; let fresh = false, asked = Date.now();
-  sw.register('sw.js', { updateViaCache: 'none' }).catch(() => { }); sw.addEventListener('controllerchange', () => { fresh = had; });
-  const calm = () => !door.at && !$('#sheet').open && !Host.account.unsent() && ![...$('.app').querySelectorAll('input,textarea')].some(i => i.value !== i.defaultValue);
+  const sw = navigator.serviceWorker; let had = !!sw.controller, fresh = false, asked = Date.now();
+  sw.register('sw.js', { updateViaCache: 'none' }).catch(() => { }); sw.addEventListener('controllerchange', () => { fresh = had; had = true; }); // the first one isn't a new version
+  const calm = () => !door.at && !$('#sheet').open && !Host.account.unsent() && ![...$('.app').querySelectorAll('input:not([type=checkbox]),textarea')].some(i => i.value !== i.defaultValue); // nothing half typed or unsent
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { if (fresh && calm()) location.reload(); }
     else if (Date.now() - asked > 3600000) { asked = Date.now(); sw.ready.then(r => r.update()).catch(() => { }); }

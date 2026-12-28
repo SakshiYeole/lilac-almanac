@@ -46,7 +46,7 @@ test('an unconfirmed email can keep a locked key, but no entries or photos', asy
 
 test('only known names, only locked boxes, only up to a size', async () => {
   for (const n of ['settings', 'habits', 'goals', 'repeats', 'jobs', 'books', 'foods', 'money', 'savings', 'groceries', 'wins', 'board', 'todos-2027-01', 'plans-2027-12', 'money-2027-03', 'month-2027-03', 'days_2027-12-31']) await yes(setDoc(at(a, a, 'entries', n), box()));
-  for (const n of ['secrets', 'days', 'days_2027-1-5', 'days_1999-01-01', 'todos-2027', 'settings2', 'goals-2027-01']) await no(setDoc(at(a, a, 'entries', n), box()));
+  for (const n of ['secrets', 'days', 'days_2027-1-5', 'days_1999-01-01', 'todos-2027', 'settings2', 'xsettings', 'goals-2027-01', 'days_2027-01-05x', 'todos-2027-01-1']) await no(setDoc(at(a, a, 'entries', n), box()));
   for (const [n, max] of [['days_2027-01-06', 40000], ['plans-2027-01', 200000], ['jobs', 700000]]) { await yes(setDoc(at(a, a, 'entries', n), box(max))); await no(setDoc(at(a, a, 'entries', n), box(max + 1))); }
   for (const bad of [{ d: 'plain text', t: serverTimestamp() }, { d: some() }, { d: some(), t: Timestamp.fromMillis(0) }, { ...box(), extra: 1 }, { t: serverTimestamp() }]) await no(setDoc(at(a, a, 'entries', 'wins'), bad));
 });
@@ -59,10 +59,10 @@ test('60 photos at most, each up to a size, never replaced', async () => {
 });
 
 test('the data key can be locked again, but never swapped', async () => {
-  const c = some(30); await yes(deleteDoc(at(a, a))); await yes(setDoc(at(a, a), keyBox(c)));
+  const c = some(30); await yes(deleteDoc(at(a, a))); await no(setDoc(at(a, a), keyBox(some(101)))); await yes(setDoc(at(a, a), keyBox(c)));
   await yes(setDoc(at(a, a), { p2: some(61), t: serverTimestamp() }, { merge: true })); await yes(setDoc(at(a, a), { p: some(61), p2: deleteField(), r: some(61), t: serverTimestamp() }, { merge: true }));
   await no(setDoc(at(a, a), { c: some(31), t: serverTimestamp() }, { merge: true })); await no(setDoc(at(a, a), keyBox(some(29))));
-  await no(setDoc(at(a, a), { p: some(101), t: serverTimestamp() }, { merge: true })); await no(setDoc(at(a, a), { note: 'x', t: serverTimestamp() }, { merge: true }));
+  for (const f of ['p', 'p2', 'r']) await no(setDoc(at(a, a), { p: some(61), p2: some(61), r: some(61), [f]: some(101), t: serverTimestamp() }, { merge: true })); await no(setDoc(at(a, a), { note: 'x', t: serverTimestamp() }, { merge: true }));
 });
 
 test('after signing out, the folder is closed', async () => { await signOut(b.auth); await no(getDoc(at(b, b))); });

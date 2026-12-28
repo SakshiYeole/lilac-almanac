@@ -18,8 +18,8 @@ export async function launch() {
   };
   await send('Target.setDiscoverTargets', { discover: true, filter: [{ type: 'service_worker' }] });
 
-  async function device(width, height = width < 640 ? 812 : 860, base = 'http://localhost:5050/') {
-    const { browserContextId } = await send('Target.createBrowserContext'), { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId }), { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
+  async function device(width, height = width < 640 ? 812 : 860, base = 'http://localhost:5050/', shared) {
+    const browserContextId = shared || (await send('Target.createBrowserContext')).browserContextId, { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId }), { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
     const to = (method, params) => send(method, params, sessionId), errors = []; let loaded = () => { };
     hear.set(sessionId, (method, p) => {
       if (method === 'Page.loadEventFired') loaded(); if (method === 'Runtime.exceptionThrown') errors.push(p.exceptionDetails.exception?.description || p.exceptionDetails.text);
@@ -57,7 +57,8 @@ export async function launch() {
       async files(selector, paths) { const { root } = await to('DOM.getDocument'), { nodeId } = await to('DOM.querySelector', { nodeId: root.nodeId, selector }); await to('DOM.setFileInputFiles', { files: paths, nodeId }); },
       async png(full) { const clip = full ? await d.run(() => ({ x: 0, y: 0, width: innerWidth, height: Math.min(6000, document.documentElement.scrollHeight), scale: 1 })) : undefined; return (await to('Page.captureScreenshot', { format: 'png', clip, captureBeyondViewport: !!full })).data; },
       async shot(name, full) { if (SHOTS) writeFileSync(`${SHOTS}/${name}-${d.width}.png`, Buffer.from(await d.png(full), 'base64')); },
-      close: () => send('Target.disposeBrowserContext', { browserContextId })
+      tab: () => device(width, height, base, browserContextId), // another tab of the same browser
+      close: () => shared ? send('Target.closeTarget', { targetId }) : send('Target.disposeBrowserContext', { browserContextId })
     };
     return d;
   }

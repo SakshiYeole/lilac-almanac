@@ -36,8 +36,10 @@ const Host = (() => {
     const kept = localStorage.getItem(CONFIG); if (kept) return JSON.parse(kept); throw err(r ? 'no-accounts' : 'offline');
   }
   const SAFARI = /^Apple/.test(navigator.vendor || ''); // its engine, so every browser on an iPhone: it can hold back the end of a streamed answer, and a change would show up to 45 s late (firebase-js-sdk issue 9789)
+  /* Firebase's own files. Safari never asks again for a file whose import has failed once, so they are imported only after they have arrived. */
+  async function firebase() { const files = ['app', 'auth', 'firestore'].map(f => `./vendor/firebase-${f}.js`); await Promise.all(files.map(async f => { const r = await fetch(f); if (!r.ok) throw r; await r.arrayBuffer(); })); return Promise.all(files.map(f => import(f))); }
   const load = () => loading = loading || (async () => {
-    const c = await settings(), [app, A, F] = await Promise.all(['app', 'auth', 'firestore'].map(f => import(`./vendor/firebase-${f}.js`))).catch(() => { throw err('offline'); });
+    const c = await settings(), [app, A, F] = await firebase().catch(() => { throw err('offline'); });
     const a = app.initializeApp(c), auth = A.initializeAuth(a, { persistence: [A.indexedDBLocalPersistence, A.browserLocalPersistence] }), db = F.initializeFirestore(a, SAFARI ? { experimentalForceLongPolling: true } : {});
     if (c.projectId.startsWith('demo-')) { A.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); F.connectFirestoreEmulator(db, '127.0.0.1', 8080); } // the local test database
     F.setLogLevel('silent'); await auth.authStateReady(); return fb = { A, F, auth, db };
@@ -238,7 +240,7 @@ const Host = (() => {
     const { F, db } = fb, all = (await F.getDocs(F.collection(db, 'users', id, 'entries'))).docs; await clearPhotos(id);
     for (let i = 0; i < all.length; i += 400) { const b = F.writeBatch(db); all.slice(i, i + 400).forEach(d => b.delete(d.ref)); await b.commit(); } await F.deleteDoc(boxRef(id));
   }
-  const unsent = () => !!(Object.keys(Store._pend).length || Object.keys(Store._busy).length);
+  const outbox = () => Object.keys(localStorage).filter(k => k.startsWith('p27c-out-')), unsent = anyTab => !!(Object.keys(Store._pend).length || Object.keys(Store._busy).length || anyTab && outbox().length);
 
   const account = {
     signUp: tidy(async (email, password) => { await load(); const c = await Lock.fromPassword(password, email), { user: u } = await fb.A.createUserWithEmailAndPassword(fb.auth, Lock.mail(email), c.signIn); await fb.A.sendEmailVerification(u).catch(() => { }); return enter(u, c.key); }),
@@ -271,7 +273,7 @@ const Host = (() => {
   /* take this account off this device, in every open tab */
   const tabs = 'BroadcastChannel' in window ? new BroadcastChannel('planner') : null; if (tabs) tabs.onmessage = () => location.reload();
   async function forget() {
-    if (me) localStorage.removeItem('p27c-out-' + me.uid); localStorage.removeItem(MODE); localStorage.removeItem('planner-move'); me = key = null; docs.clear();
+    outbox().forEach(k => localStorage.removeItem(k)); localStorage.removeItem(MODE); localStorage.removeItem('planner-move'); me = key = null; docs.clear();
     await disk(['me', 'entries', 'photos'], 'readwrite', s => { s('me').clear(); s('entries').clear(); s('photos').delete(IDBKeyRange.bound('0', ':')); }).catch(() => { }); if (tabs) tabs.postMessage('bye');
   }
 

@@ -9,7 +9,7 @@ function strip(o) { for (const k in o) { if (o[k] === null) delete o[k]; else if
 
 const Store = {
   docs: {}, mode: 'loading', confirmed: false, status: 'saved', version: 0,
-  _pend: {}, _busy: {}, _known: new Set(), _timer: {}, _try: {}, _subs: [], _seen: {},
+  _tab: Math.random().toString(36).slice(2, 8), _pend: {}, _busy: {}, _known: new Set(), _timer: {}, _try: {}, _subs: [], _seen: {},
   get(key) { return this.docs[key] || {}; },
   on(fn) { this._subs.push(fn); },
   emit(why) { this.version++; this._subs.forEach(f => f(why)); },
@@ -17,10 +17,10 @@ const Store = {
 
   /* change some fields of one document, on screen now and in the store shortly after */
   patch(key, p, quiet) {
-    this.docs[key] = strip(mergeKeep(this.docs[key] || {}, p));
-    if (this.mode === 'local') this.saveLocal();
+    this.docs[key] = strip(mergeKeep(this.docs[key] || {}, p)); this._pend[key] = mergeKeep(this._pend[key] || {}, p);
+    if (this.mode === 'local') { clearTimeout(this._lt); this._lt = setTimeout(() => this.saveLocal(), 150); }
     else {
-      this._pend[key] = mergeKeep(this._pend[key] || {}, p); this.outbox(); this.setStatus('saving');
+      this.outbox(); this.setStatus('saving');
       clearTimeout(this._timer[key]); this._timer[key] = setTimeout(() => this.flush(key), 450);
     }
     if (quiet) this.version++; else this.emit('patch');
@@ -50,23 +50,29 @@ const Store = {
       this.setStatus('retry'); this._timer[key] = setTimeout(() => this.flush(key), Math.min(20000, 700 * 1.8 ** n) + Math.random() * 400);
     }
   },
-  flushAll() { Object.keys(this._pend).forEach(k => { clearTimeout(this._timer[k]); this.flush(k); }); },
+  flushAll() { if (this.mode === 'local') this.saveLocal(); else Object.keys(this._pend).forEach(k => { clearTimeout(this._timer[k]); this.flush(k); }); },
 
-  /* unsent edits are kept in this browser until the store confirms them */
-  outbox() { try { const all = {}; for (const src of [this._busy, this._pend]) for (const k in src) all[k] = mergeKeep(all[k] || {}, src[k]); Object.keys(all).length ? localStorage.setItem('p27c-out-' + this.uid, JSON.stringify(all)) : localStorage.removeItem('p27c-out-' + this.uid); } catch { } },
-  saveLocal() { clearTimeout(this._lt); this._lt = setTimeout(() => { try { localStorage.setItem('p27c-local', JSON.stringify(this.docs)); this.setStatus('local'); } catch { this.setStatus('full'); } }, 150); },
+  /* unsent edits are kept in this browser until the store confirms them, every open tab in its own place */
+  outbox() { const at = `p27c-out-${this.uid}-${this._tab}`; try { const all = {}; for (const src of [this._busy, this._pend]) for (const k in src) all[k] = mergeKeep(all[k] || {}, src[k]); Object.keys(all).length ? localStorage.setItem(at, JSON.stringify(all)) : localStorage.removeItem(at); } catch { } },
+  /* this device only: what is stored now, which another tab may have changed, with this tab's unsaved edits on top */
+  local() { let all = {}; try { all = JSON.parse(localStorage.getItem('p27c-local')) || {}; } catch { } for (const k in this._pend) all[k] = strip(mergeKeep(all[k] || {}, this._pend[k])); return all; },
+  saveLocal() {
+    clearTimeout(this._lt); if (!Object.keys(this._pend).length) return; const all = this.local();
+    try { localStorage.setItem('p27c-local', JSON.stringify(all)); this._pend = {}; this.setStatus('local'); } catch { this.setStatus('full'); } this.show(all);
+  },
+  show(all) { if (JSON.stringify(all) !== JSON.stringify(this.docs)) { this.docs = all; this.emit('sync'); } },
+  refresh() { if (this.mode !== 'local') return; if (!localStorage.getItem('p27c-local') && Object.keys(this.docs).length && !Object.keys(this._pend).length) location.reload(); else this.show(this.local()); }, // gone: it moved into an account in another tab
 
   async wipe() {
     const keys = Object.keys(this.docs); Object.values(this._timer).forEach(clearTimeout); this._pend = {}; this.docs = {}; this.outbox(); this.emit('wipe');
-    if (this.mode === 'local') { this.saveLocal(); return; }
+    if (this.mode === 'local') { localStorage.setItem('p27c-local', '{}'); return; }
     this.setStatus('saving'); for (const k of keys) { try { await this.ref(k).delete(); } catch { await new Promise(r => setTimeout(r, 1500)); try { await this.ref(k).delete(); } catch { this.setStatus('offline'); return; } } this._known.delete(k); delete this._seen[k]; }
     this.setStatus('saved');
   },
 
   startLocal() {
     if (this.mode !== 'loading') return; this.mode = 'local'; this.confirmed = true; this.status = 'local';
-    try { this.docs = JSON.parse(localStorage.getItem('p27c-local')) || {}; } catch { this.docs = {}; }
-    this.emit('load');
+    this.docs = this.local(); this.emit('load');
   },
   take(prefix, snap) {
     const live = new Set();
@@ -93,7 +99,7 @@ const Store = {
       if (got.a && (got.b || sure.b)) {
         if (this.mode === 'loading') {
           this.mode = 'cloud';
-          try { const o = JSON.parse(localStorage.getItem('p27c-out-' + uid) || '{}'); for (const k in o) this.patch(k, o[k], true); } catch { }
+          for (const k of Object.keys(localStorage)) if (k.startsWith('p27c-out-' + uid)) try { const o = JSON.parse(localStorage.getItem(k)); localStorage.removeItem(k); for (const key in o) this.patch(key, o[key], true); } catch { }
           this.emit('load');
         } else this.emit('sync');
       }
@@ -104,7 +110,7 @@ const Store = {
   }
 };
 addEventListener('pagehide', () => Store.flushAll()); addEventListener('online', () => Store.flushAll());
-document.addEventListener('visibilitychange', () => document.hidden && Store.flushAll());
+document.addEventListener('visibilitychange', () => document.hidden ? Store.flushAll() : Store.refresh()); addEventListener('storage', e => { if (e.key === 'p27c-local') Store.refresh(); });
 
 /* ---------- dates: always local, always yyyy-mm-dd ---------- */
 const p2 = n => String(n).padStart(2, '0');
