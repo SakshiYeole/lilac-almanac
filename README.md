@@ -6,7 +6,7 @@ It's a website that also installs as an app on an iPhone or a laptop. Your entri
 
 ![The planner on a laptop and an iPhone, filled with made-up entries](screenshots/planner.jpg)
 
-**The website will be at https://lilac-almanac.web.app.** It isn't open yet. Until then, you can [run it on your computer](#on-your-computer).
+**Open the planner: https://lilac-almanac.web.app**
 
 ## Use it
 
@@ -46,7 +46,7 @@ flowchart LR
 
 **If you lose both** the password and the recovery code, and no device still has your planner, nobody can open your entries. A backup file is the way back: **Settings > Download a backup**.
 
-**What the people who run the site can see:** your email address, which days and pages have entries, and how large they are. Whoever publishes a website like this one could also change it so that it reads what you type. That is true of every website that locks entries this way. The [privacy page](web/privacy.html) lists everything.
+**What the people who run the site can see:** your email address, which days and pages have entries, and how large they are. Whoever publishes a website like this one could also change it so that it reads what you type. That is true of every website that locks entries this way. The [privacy page](https://lilac-almanac.web.app/privacy.html) lists everything.
 
 <details>
 <summary>The lock and the sync in detail</summary>
