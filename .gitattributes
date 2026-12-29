@@ -1,0 +1,2 @@
+# The same line endings on every computer: tools/stamp.mjs works out the version from the bytes of the files.
+* text=auto eol=lf

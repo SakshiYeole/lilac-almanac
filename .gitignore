@@ -1,6 +1,7 @@
 # This repository only holds the files named here.
 # Everything else in this folder stays on this computer.
 /*
+!/.gitattributes
 !/.gitignore
 !/README.md
 !/LICENSE
@@ -9,6 +10,7 @@
 !/firebase.json
 !/firestore.rules
 !/firestore.indexes.json
+!/screenshots/
 !/web/
 !/tests/
 /tests/*
@@ -25,15 +27,8 @@ node_modules/
 .firebase/
 .firebaserc
 *.log
-build/
-DerivedData/
-xcuserdata/
-*.xcuserstate
 planner-backup-*.json
 web/contact.txt
 .env*
 *.p8
 *.p12
-*.mobileprovision
-tools/indb.json
-tools/build_foods.py

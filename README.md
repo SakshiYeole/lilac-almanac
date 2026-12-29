@@ -1,12 +1,12 @@
-# 2027 planner
+# Lilac Almanac
 
-One place for a whole year: habits, to-dos, moods, a journal, goals, a calendar, health, calories, books, a job hunt, money and a vision board.
+A planner for 2027, with one place for the whole year: habits, to-dos, moods, a journal, goals, a calendar, health, calories, books, a job hunt, money and a vision board.
 
 It's a website that also installs as an app on an iPhone or a laptop. Your entries stay in sync between them, and they're locked so that only you can read them. It's free and has no ads.
 
-![The planner on a laptop and an iPhone, filled with made-up entries](web/screens/planner.jpg)
+![The planner on a laptop and an iPhone, filled with made-up entries](screenshots/planner.jpg)
 
-**Open the planner: https://PLANNER-ADDRESS.web.app**
+**The website will be at https://lilac-almanac.web.app.** It isn't open yet. Until then, you can [run it on your computer](#on-your-computer).
 
 ## Use it
 
@@ -46,7 +46,7 @@ flowchart LR
 
 **If you lose both** the password and the recovery code, and no device still has your planner, nobody can open your entries. A backup file is the way back: **Settings > Download a backup**.
 
-**What the people who run the site can see:** your email address, which days and pages have entries, and how large they are. Whoever publishes a website like this one could also change it so that it reads what you type. That is true of every website that locks entries this way. The [privacy page](https://PLANNER-ADDRESS.web.app/privacy.html) lists everything.
+**What the people who run the site can see:** your email address, which days and pages have entries, and how large they are. Whoever publishes a website like this one could also change it so that it reads what you type. That is true of every website that locks entries this way. The [privacy page](web/privacy.html) lists everything.
 
 <details>
 <summary>The lock and the sync in detail</summary>
@@ -63,9 +63,11 @@ flowchart LR
 
 ### On your computer
 
-You need [Node.js](https://nodejs.org) 22 or newer and Java 21 or newer. In the folder of this repository:
+You need [Node.js](https://nodejs.org) 22 or newer and Java 21 or newer.
 
 ```bash
+git clone https://github.com/SakshiYeole/lilac-almanac.git
+cd lilac-almanac
 npm ci
 npm start
 ```
@@ -102,6 +104,7 @@ Plain HTML, CSS and JavaScript, without a framework or a build step. The planner
 
 | File | What it does |
 |---|---|
+| `web/index.html`, `web/style.css` | The empty page that the scripts fill, and the look |
 | `web/scenes.js` | Draws the scenes |
 | `web/store.js` | Saving, dates and calculations |
 | `web/ui.js` | Shared pieces: forms, icons, colours |
@@ -111,6 +114,10 @@ Plain HTML, CSS and JavaScript, without a framework or a build step. The planner
 | `web/host.js` | The only file that talks to Firebase |
 | `web/start.js` | Start page, accounts, recovery code |
 | `web/sw.js` | Keeps the site for use without internet |
+| `web/privacy.html`, `web/privacy.js` | The privacy page |
+| `web/vendor/` | Firebase's own files, copied from its npm package |
+| `firestore.rules` | Who may read and change what in the database |
+| `tests/web/` | The tests that `npm test` runs |
 | `tools/foods/` | Works out the food numbers, with the [source of each one](tools/foods/SOURCES.md) |
 
 Two tools help before publishing: `node tools/stamp.mjs` gives the site a new version number (`npx firebase deploy` runs it by itself), and `bash tools/public-check.sh` looks for keys, email addresses and other private details in every version of every file.

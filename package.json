@@ -1,9 +1,13 @@
 {
-  "name": "planner-2027",
+  "name": "lilac-almanac",
   "version": "1.0.0",
   "private": true,
   "description": "A yearly planner that runs as a website and as an iPhone app, with entries only you can read.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SakshiYeole/lilac-almanac.git"
+  },
   "type": "module",
   "engines": {
     "node": ">=22"
