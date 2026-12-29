@@ -5,13 +5,14 @@ const accountCard = (() => {
 const LOCAL = 'p27c-local', MOVE = 'planner-move';
 const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const FADES = /^Apple/.test(navigator.vendor || '') && !installed; // Safari deletes what a site has saved after 7 days without a visit; apps on the Home Screen are exempt (webkit.org/tracking-prevention)
-const door = { at: '', email: '', link: '', code: '', note: '', poll: 0 };
+const door = { at: '', email: '', link: '', code: '', note: '', poll: 0 }; // link: the address that the email about a new password opened
 
 const SAY = {
   offline: 'No connection. Check your internet and try again.', 'no-accounts': 'This copy of the planner has no accounts. You can use it on this device.', wrong: 'That email and password don’t fit together.',
   taken: 'There’s already an account with this email. Sign in instead.', 'bad-email': 'That email address doesn’t look right.', 'slow-down': 'Too many tries. Wait a few minutes, then try again.',
   closed: 'New accounts are closed at the moment. You can still use the planner on this device.', 'old-link': 'This link has expired or was already used. Ask for a new one.', disabled: 'This account has been switched off.',
-  'bad-code': 'That code doesn’t open your planner. Check it and try again.', again: 'Sign in again to continue.'
+  'bad-code': 'That code doesn’t open your planner. Check it and try again.', again: 'Sign in again to continue.',
+  'no-mail': 'No more links can be sent today. Try again tomorrow.', 'other-email': 'The link was sent to a different email address. Enter that one.', 'no-account': 'There’s no account with this email address.'
 };
 const say = e => SAY[e && e.code] || 'That didn’t work. Try again in a moment.';
 /* locked entries can be tried offline by whoever has the database, so easy passwords are turned down */
@@ -35,8 +36,8 @@ const DOOR = {
   signin: () => ['dSignin', `<h1>Sign in</h1>${door.note ? `<p>${esc(door.note)}</p>` : ''}${mailField(door.email)}${passField('Password')}${oops}<button class="btn">Sign in</button>${lnks(go2('forgot', 'Forgot your password?'), go2('signup', 'Create an account'), back())}`],
   again: () => ['dSignin', `<h1>Sign in again</h1><p>${door.note || 'You were signed out, for example because the password was changed. Your entries are still on this device.'}</p><p><b>${esc(door.email)}</b></p><input type="hidden" name="email" value="${esc(door.email)}">${passField('Password')}${oops}<button class="btn">Sign in</button>${lnks(go2('forgot', 'Forgot your password?'), do2('signOut', 'Sign out of this device'))}`],
   forgot: () => ['dForgot', `<h1>Get a new password</h1><p>Enter your email, and a link to choose a new one is sent to you.</p>${mailField(door.email)}${oops}<button class="btn">Send the link</button>${lnks(go2(Host.account.email ? 'again' : 'signin', 'Back'))}`],
-  sent: () => `<h1>Look in your inbox</h1><p>If <b>${esc(door.email)}</b> has an account, a link is on its way. Open it, choose a new password, then sign in here.</p><button type="button" class="btn" data-a="door" data-v="${Host.account.email ? 'again' : 'signin'}">Sign in</button>`,
-  reset: () => ['dReset', `<h1>Choose a new password</h1><p>For <b>${esc(door.email)}</b></p><input type="hidden" name="email" autocomplete="username" value="${esc(door.email)}">${passField('New password', true)}${oops}<button class="btn">Save the new password</button>`],
+  sent: () => `<h1>Look in your inbox</h1><p>A link is on its way to <b>${esc(door.email)}</b>. Open it, choose a new password, then sign in here.</p><p>The email talks about signing in, not about a new password. It’s the right one. Nothing after a few minutes? Look in the spam folder.</p><button type="button" class="btn" data-a="door" data-v="${Host.account.email ? 'again' : 'signin'}">Sign in</button>`,
+  reset: () => ['dReset', `<h1>Choose a new password</h1><p>Enter the email address that the link was sent to.</p>${mailField(door.email)}${passField('New password', true)}${oops}<button class="btn">Save the new password</button>`],
   changed: () => `<h1>Password changed</h1><p>Go back to your planner and sign in with the new password.</p><p>Start with a device where your planner was already open: it still has your entries. Without one, have your recovery code ready.</p><button type="button" class="btn soft" data-a="door" data-v="signin">Sign in here</button>`,
   locked: () => ['dUnlock', `<h1>Enter your recovery code</h1><p>The new password signs you in, but your entries are still locked with the old one. The code opens them.</p><div class="f"><label for="d-code">Recovery code</label><input id="d-code" name="code" required maxlength="60" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX"></div><p class="hint">Is your planner still on another device? Sign in there with the new password first. Then sign in here again, without the code.</p>${oops}<button class="btn">Open my planner</button>${lnks(go2('over', 'I don’t have the code'), do2('dCancel', 'Back'))}`],
   over: () => ['dOver', `<h1>Start again with an empty planner?</h1><p>Without the old password, the code, or a device that still has your planner, nobody can open your entries. Not even the people who run this site.</p><p>Starting again deletes them. If you have a backup file, you can restore it afterwards.</p><label class="f tick"><input type="checkbox" name="ok" required><span>Yes, delete the entries that can’t be opened. This can’t be undone.</span></label>${oops}<button class="btn">Start again</button>${lnks(go2('locked', 'Back'))}`],
@@ -89,7 +90,11 @@ Object.assign(SUB, {
   dSignup: f => busy(f, 'Creating your account…', async () => { door.email = val(f, 'email').trim(); strong(val(f, 'password'), door.email); const s = await Host.account.signUp(door.email, val(f, 'password')); if (Store.mode === 'local') localStorage.setItem(MOVE, 'yes'); go(s); }),
   dSignin: f => busy(f, 'Signing in…', async () => { door.email = val(f, 'email').trim(); go(await Host.account.signIn(door.email, val(f, 'password'))); }),
   dForgot: f => busy(f, 'Sending…', async () => { door.email = val(f, 'email').trim(); await Host.account.forgot(door.email); show('sent'); }),
-  dReset: f => busy(f, 'Saving…', async () => { strong(val(f, 'password'), door.email); await Host.account.reset(door.link, door.email, val(f, 'password')); show('changed'); }),
+  dReset: f => busy(f, 'Saving…', async () => {
+    door.email = val(f, 'email').trim(); strong(val(f, 'password'), door.email);
+    try { await Host.account.reset(door.link, door.email, val(f, 'password')); } catch (e) { if (e.code !== 'old-link' && e.code !== 'no-account') throw e; return show('badlink', { note: say(e) }); }
+    show('changed');
+  }),
   dUnlock: f => busy(f, 'Opening…', async () => go(await Host.account.unlock(val(f, 'code')))),
   dOver: f => busy(f, 'Starting again…', async () => go(await Host.account.startOver())),
   dCode: f => busy(f, 'Opening…', async () => { const s = await Host.account.saveCode(door.code); door.code = ''; go(s); }),
@@ -130,9 +135,9 @@ if ('serviceWorker' in navigator) {
 /* ---------- start ---------- */
 Host.onAgain(why => show('again', { email: Host.account.email, note: why === 'key' ? 'This planner was started again on another device. Sign in to open it here.' : '' }));
 (async () => {
-  const q = new URLSearchParams(location.search), mode = q.get('mode'), code = q.get('oobCode'); if (mode) history.replaceState(null, '', location.pathname + location.hash);
+  const link = location.href, q = new URLSearchParams(location.search), mode = q.get('mode'), code = q.get('oobCode'); if (mode) history.replaceState(null, '', location.pathname + location.hash);
   const me = await Host.who(); door.email = me ? me.email : '';
-  if (code && mode === 'resetPassword') { show('wait'); try { show('reset', { link: code, email: await Host.account.readLink(code) }); } catch (e) { show('badlink', { note: say(e) }); } return; }
+  if (code && mode === 'signIn') { show('wait'); try { await Host.account.readLink(link); show('reset', { link }); } catch (e) { show('badlink', { note: say(e) }); } return; }
   if (code && mode === 'verifyEmail') { show('wait'); try { await Host.account.confirmLink(code); } catch (e) { if (!me || me.step !== 'confirm') return show('badlink', { note: say(e) }); } if (!me) return show('verified'); }
   if (me) { if (me.step === 'open') return enter(); show('wait'); let s = me.step; if (s === 'confirm') s = await Host.account.confirmed().catch(() => null) || 'confirm'; return go(s); }
   if (Host.mode === 'local' || (!Host.mode && localStorage.getItem(LOCAL))) { Host.mode = 'local'; return enter(); }

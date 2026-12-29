@@ -9,7 +9,7 @@ import * as F from 'firebase/firestore';
 export const PROJECT = 'demo-planner', AUTH = 'http://127.0.0.1:9099', DB = `http://127.0.0.1:8080/v1/projects/${PROJECT}/databases/(default)/documents`;
 const settings = { projectId: PROJECT, apiKey: 'fake-api-key', authDomain: PROJECT + '.firebaseapp.com' };
 const source = ['lock', 'store', 'host'].map(f => readFileSync(new URL(`../../web/${f}.js`, import.meta.url), 'utf8')).join('\n').replace('import(f)', 'importFile(f)');
-const names = ['window', 'document', 'navigator', 'localStorage', 'indexedDB', 'IDBKeyRange', 'fetch', 'addEventListener', 'render', 'importFile'];
+const names = ['window', 'document', 'navigator', 'localStorage', 'indexedDB', 'IDBKeyRange', 'fetch', 'addEventListener', 'render', 'location', 'setTimeout', 'clearTimeout', 'importFile'];
 const run = new Function(...names, 'const claude = { use: k => window.claude.use(k) };' + source + ';return { Store, Host, Lock, today, day, setDay, setItem, list };');
 
 export const nap = ms => new Promise(r => setTimeout(r, ms));
@@ -17,7 +17,10 @@ export async function until(what, test, ms = 6000) { const end = Date.now() + ms
 export { sent };
 export const admin = (url, method = 'GET', body) => realFetch(url, { method, headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) }).then(r => r.json());
 /* the newest link in the pretend inbox */
-export const link = async (email, type) => (await admin(`${AUTH}/emulator/v1/projects/${PROJECT}/oobCodes`)).oobCodes.filter(c => c.email === email && c.requestType === type).pop().oobCode;
+const inbox = async (email, type) => (await admin(`${AUTH}/emulator/v1/projects/${PROJECT}/oobCodes`)).oobCodes.filter(c => c.email === email && c.requestType === type).pop();
+export const link = async (email, type) => (await inbox(email, type)).oobCode;
+/* the page of the site where the link about a forgotten password ends, after the test server has passed it on */
+export const landing = async email => (await realFetch((await inbox(email, 'EMAIL_SIGNIN')).oobLink, { redirect: 'manual' })).headers.get('location');
 
 /* the few parts of IndexedDB that host.js uses */
 function fakeDisk(stores) {
@@ -37,14 +40,17 @@ export class Device {
   /* like tapping the icon: a fresh page with whatever this device kept */
   async open(connected = true) {
     this.reads = 0; this.said = []; this.nav = { onLine: connected, userAgent: 'test' }; const on = this.on = {}, listen = (k, f) => (on[k] = on[k] || []).push(f); this.doc = { hidden: false, addEventListener: listen };
-    const db = this.db = F.getFirestore(this.app), importFile = async f => f.includes('app') ? { initializeApp: () => this.app } : f.includes('auth') ? { ...A, initializeAuth: () => this.auth, connectAuthEmulator() { } }
+    const timers = this.timers = new Set(), later = (f, ms) => { if (this.timers !== timers) return 0; const t = setTimeout(() => { timers.delete(t); f(); }, ms); timers.add(t); return t; }; // they end with the page, as in a browser
+    const db = this.db = F.getFirestore(this.app), breaks = this.breaks = {}, may = k => (...a) => { const code = breaks[k]; delete breaks[k]; return code ? Promise.reject(Object.assign(new Error(code), { code })) : A[k](...a); }; // breaks: what goes wrong the next time
+    const importFile = async f => f.includes('app') ? { initializeApp: (c, name) => name ? initializeApp(settings, this.name + name + ++count) : this.app }
+      : f.includes('auth') ? { ...A, initializeAuth: (app, o) => app === this.app ? this.auth : A.initializeAuth(app, o), connectAuthEmulator: (x, ...a) => x === this.auth ? undefined : A.connectAuthEmulator(x, ...a), updatePassword: may('updatePassword'), sendSignInLinkToEmail: may('sendSignInLinkToEmail') }
       : { ...F, getFirestore: () => db, connectFirestoreEmulator: (d, h, p) => { if (!this.wired) F.connectFirestoreEmulator(d, h, p); this.wired = true; }, onSnapshot: (q, o, next, bad) => F.onSnapshot(q, o, s => { this.reads += s.docChanges().length; next(s); }, bad) };
-    Object.assign(this, run(this.win = {}, this.doc, this.nav, this.localStorage, fakeDisk(this.stores), { bound: (lo, hi) => ({ lo, hi }) }, async () => { if (!this.nav.onLine) throw new TypeError('offline'); return { ok: true, json: async () => settings, arrayBuffer: async () => new ArrayBuffer(0) }; }, listen, () => { }, importFile));
+    Object.assign(this, run(this.win = {}, this.doc, this.nav, this.localStorage, fakeDisk(this.stores), { bound: (lo, hi) => ({ lo, hi }) }, async () => { if (!this.nav.onLine) throw new TypeError('offline'); return { ok: true, json: async () => settings, arrayBuffer: async () => new ArrayBuffer(0) }; }, listen, () => { }, { origin: 'http://localhost:5050' }, later, clearTimeout, importFile));
     this.Host.onAgain(why => this.said.push(why)); this.wired = false; if (!connected) { F.connectFirestoreEmulator(db, '127.0.0.1', 8080); this.wired = true; await F.disableNetwork(db); }
     const me = await this.Host.who(); if (me && me.step === 'open') { this.start(); await until(this.name + ' opens', () => this.Store.mode === 'cloud'); } return this;
   }
   start() { this.Host.connect(); return this.Store.start(); }
-  async close() { for (const f of this.on.pagehide || []) f(); await F.terminate(this.db); this.Store.mode = 'closed'; for (const k in this.Store._timer) clearTimeout(this.Store._timer[k]); }
+  async close() { for (const f of this.on.pagehide || []) f(); const old = this.timers; this.timers = null; if (old) old.forEach(clearTimeout); this.Store.mode = 'closed'; await F.terminate(this.db); }
   async offline() { this.nav.onLine = false; await F.disableNetwork(this.db); }
   async online() { this.nav.onLine = true; await F.enableNetwork(this.db); for (const f of this.on.online || []) f(); }
   saved() { return until(this.name + ' has sent everything', () => this.Store.status === 'saved' && !this.Host.account.unsent()); }

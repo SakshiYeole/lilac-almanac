@@ -1,11 +1,12 @@
 /* Accounts, the lock and sync together, with several pretend devices: npm test */
 import { describe, test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { Device, newPerson, signIn, closeAll, until, nap, link, admin, sent, AUTH, DB, PROJECT } from './device.mjs';
+import { Device, newPerson, signIn, closeAll, until, nap, link, landing, admin, sent, AUTH, DB, PROJECT } from './device.mjs';
 
 after(async () => { await closeAll(); setTimeout(() => process.exit(), 200).unref(); });
 const D = 'days/2027-01-05', refused = (p, code) => assert.rejects(p, { code });
 const docsOf = async id => (await admin(`${DB}/users/${id}/entries?pageSize=300`)).documents || [], photosOf = async id => (await admin(`${DB}/users/${id}/photos?pageSize=300`)).documents || [];
+const reset = async (d, p, password) => { await d.Host.account.forgot(p.email); const l = await landing(p.email); await d.Host.account.readLink(l); await d.Host.account.reset(l, p.email, password); return l; };
 const seen = (d, key, want) => until(`${d.name} shows ${key} ${JSON.stringify(want)}`, () => { try { assert.deepEqual(d.get(key), want); return true; } catch { return false; } });
 const picture = (n, size = 3000) => new Blob([new Uint8Array(size).fill(n)], { type: 'image/jpeg' });
 
@@ -56,14 +57,14 @@ test('the server holds nothing readable, and never gets the password', async () 
 
 test('forgotten password: a device that still has the planner needs no code', async () => {
   const p = await newPerson('gus'); p.laptop.setDay('2027-01-05', { mood: 'low' }); await p.laptop.saved(); await nap(150);
-  const other = await new Device('gus browser').open(); await other.Host.account.forgot(p.email); const c = await link(p.email, 'PASSWORD_RESET'); assert.equal(await other.Host.account.readLink(c), p.email); await other.Host.account.reset(c, p.email, 'brown gate four winds');
+  const other = await new Device('gus browser').open(); const l = await reset(other, p, 'brown gate four winds'); assert.match(l, /^http:\/\/localhost:5050\/\?.*mode=signIn/); assert.equal(other.auth.currentUser, null);
   await refused(p.laptop.Host.account.signIn(p.email, p.password), 'wrong'); assert.equal(await p.laptop.Host.account.signIn(p.email, 'brown gate four winds'), 'open'); await p.laptop.close(); await p.laptop.open(); assert.deepEqual(p.laptop.get(D), { mood: 'low' });
-  const phone = await signIn('gus phone', p, 'brown gate four winds'); assert.equal(phone.step, 'open'); await seen(phone, D, { mood: 'low' }); await refused(other.Host.account.readLink(c), 'old-link');
+  const phone = await signIn('gus phone', p, 'brown gate four winds'); assert.equal(phone.step, 'open'); await seen(phone, D, { mood: 'low' }); await refused(other.Host.account.readLink(l), 'old-link'); await refused(other.Host.account.reset(l, p.email, 'third key of march'), 'old-link');
 });
 
 test('forgotten password: signed out everywhere, the recovery code opens it', async () => {
   const p = await newPerson('hal'); p.laptop.setDay('2027-01-05', { mood: 'low' }); await p.laptop.saved(); await p.laptop.Host.account.signOut(); assert.equal(p.laptop.stores.entries.size + p.laptop.stores.me.size, 0);
-  await p.laptop.Host.account.forgot(p.email); await p.laptop.Host.account.reset(await link(p.email, 'PASSWORD_RESET'), p.email, 'brown gate four winds');
+  await reset(p.laptop, p, 'brown gate four winds');
   const phone = await signIn('hal phone', p, 'brown gate four winds'); assert.equal(phone.step, 'locked'); for (const bad of ['', 'abc', phone.Host.account.newCode()]) await refused(phone.Host.account.unlock(bad), 'bad-code');
   assert.equal(await phone.Host.account.unlock(p.code.toLowerCase().replace(/-/g, ' ')), 'open'); phone.start(); await seen(phone, D, { mood: 'low' });
   const next = await signIn('hal tablet', p, 'brown gate four winds'); assert.equal(next.step, 'open'); await seen(next, D, { mood: 'low' });
@@ -71,16 +72,32 @@ test('forgotten password: signed out everywhere, the recovery code opens it', as
 
 test('forgotten password and no code: starting again gives an empty planner, and an old device is told', async () => {
   const p = await newPerson('ivy'); p.laptop.setDay('2027-01-05', { mood: 'low' }); await p.laptop.saved(); await nap(150); await p.laptop.close();
-  const phone = await new Device('ivy phone').open(); await phone.Host.account.forgot(p.email); await phone.Host.account.reset(await link(p.email, 'PASSWORD_RESET'), p.email, 'brown gate four winds');
+  const phone = await new Device('ivy phone').open(); await reset(phone, p, 'brown gate four winds');
   assert.equal(await phone.Host.account.signIn(p.email, 'brown gate four winds'), 'locked'); assert.equal((await docsOf(p.id)).length, 1); assert.equal(await phone.Host.account.startOver(), 'code'); assert.equal((await docsOf(p.id)).length, 0);
   await phone.Host.account.saveCode(phone.Host.account.newCode()); phone.start(); await until('empty planner', () => phone.Store.confirmed); assert.deepEqual(phone.Store.docs, {}); phone.setDay('2027-01-06', { water: 1 }); await phone.saved();
   await p.laptop.open(); await until('the old device is told', () => p.laptop.said.includes('key')); assert.equal(await p.laptop.Host.account.signIn(p.email, 'brown gate four winds'), 'open'); await p.laptop.close(); await p.laptop.open(); await seen(p.laptop, 'days/2027-01-06', { water: 1 }); assert.deepEqual(Object.keys(p.laptop.Store.docs), ['days/2027-01-06']);
 });
 
+test('the link about a forgotten password leaves whoever is signed in on that device alone, and never sends the password', async () => {
+  const p = await newPerson('mia'), q = await newPerson('ned'), before = sent.length; await p.laptop.Host.account.signOut(); await reset(q.laptop, p, 'brown gate four winds'); assert.equal(q.laptop.auth.currentUser.uid, q.id); assert.equal(q.laptop.Host.account.email, q.email); assert.deepEqual(q.laptop.said, []);
+  q.laptop.setDay('2027-01-05', { mood: 'good' }); await q.laptop.saved(); assert.equal(await p.laptop.Host.account.signIn(p.email, 'brown gate four winds'), 'locked'); const all = sent.slice(before).join('\n'); assert.match(all, /signInWithEmailLink/); for (const word of ['brown', 'winds']) assert.ok(!all.includes(word), 'sent: ' + word);
+});
+
+test('a link sent to an address without an account opens none', async () => {
+  const d = await new Device('nobody').open(), email = `nobody-${Date.now()}@example.com`; await refused(reset(d, { email }, 'brown gate four winds'), 'no-account');
+  const { userInfo = [] } = await admin(`${AUTH}/identitytoolkit.googleapis.com/v1/projects/${PROJECT}/accounts:query`, 'POST', {}); assert.ok(userInfo.length); assert.ok(!userInfo.some(u => u.email === email));
+});
+
+test('the wrong address or a lost connection doesn’t use up the link, and the daily limit is explained', async () => {
+  const p = await newPerson('oli'), d = await new Device('oli browser').open(), a = d.Host.account; await a.forgot(p.email); const l = await landing(p.email); await refused(a.reset(l, 'someone@example.com', 'brown gate four winds'), 'other-email'); await a.readLink(l);
+  d.breaks.updatePassword = 'auth/network-request-failed'; await refused(a.reset(l, p.email, 'brown gate four winds'), 'offline'); await a.reset(l, p.email, 'brown gate four winds'); assert.equal((await signIn('oli phone', p, 'brown gate four winds')).step, 'locked'); await refused(signIn('oli tablet', p), 'wrong');
+  d.breaks.sendSignInLinkToEmail = 'auth/quota-exceeded'; await refused(a.forgot(p.email), 'no-mail');
+});
+
 test('a changed password works everywhere, the old one nowhere, and a new recovery code replaces the old', async () => {
   const p = await newPerson('jan'); p.laptop.setDay('2027-01-05', { mood: 'low' }); await p.laptop.saved(); await refused(p.laptop.Host.account.changePassword('not the password', 'brown gate four winds'), 'wrong');
   await p.laptop.Host.account.changePassword(p.password, 'brown gate four winds'); await refused(signIn('jan phone', p), 'wrong'); const phone = await signIn('jan phone', p, 'brown gate four winds'); assert.equal(phone.step, 'open'); await seen(phone, D, { mood: 'low' });
-  const code = phone.Host.account.newCode(); await phone.Host.account.saveCode(code); await phone.Host.account.signOut(); await phone.Host.account.forgot(p.email); await phone.Host.account.reset(await link(p.email, 'PASSWORD_RESET'), p.email, 'third key of march');
+  const code = phone.Host.account.newCode(); await phone.Host.account.saveCode(code); await phone.Host.account.signOut(); await reset(phone, p, 'third key of march');
   assert.equal(await phone.Host.account.signIn(p.email, 'third key of march'), 'locked'); await refused(phone.Host.account.unlock(p.code), 'bad-code'); assert.equal(await phone.Host.account.unlock(code), 'open');
 });
 

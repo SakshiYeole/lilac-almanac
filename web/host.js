@@ -41,8 +41,10 @@ const Host = (() => {
   const load = () => loading = loading || (async () => {
     const c = await settings(), [app, A, F] = await firebase().catch(() => { throw err('offline'); });
     const a = app.initializeApp(c), auth = A.initializeAuth(a, { persistence: [A.indexedDBLocalPersistence, A.browserLocalPersistence] }), db = F.initializeFirestore(a, SAFARI ? { experimentalForceLongPolling: true } : {});
-    if (c.projectId.startsWith('demo-')) { A.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); F.connectFirestoreEmulator(db, '127.0.0.1', 8080); } // the local test database
-    F.setLogLevel('silent'); await auth.authStateReady(); return fb = { A, F, auth, db };
+    const demo = c.projectId.startsWith('demo-'), local = x => { if (demo) A.connectAuthEmulator(x, 'http://127.0.0.1:9099', { disableWarnings: true }); return x; }; // the local test database
+    local(auth); if (demo) F.connectFirestoreEmulator(db, '127.0.0.1', 8080);
+    let side = null; const aside = () => side = side || local(A.initializeAuth(app.initializeApp(c, 'link'), { persistence: A.inMemoryPersistence })); // a second session that is never kept
+    F.setLogLevel('silent'); await auth.authStateReady(); return fb = { A, F, auth, db, aside };
   })().catch(e => { loading = null; throw e; });
 
   let me = null, key = null; // me is kept on this device: uid, email, raw (the data key), step, last, synced
@@ -52,7 +54,7 @@ const Host = (() => {
 
   /* one short code for everything that can go wrong */
   const CODES = { 'permission-denied': 'revoked', 'unauthenticated': 'revoked', 'invalid-argument': 'invalid_argument', 'auth/network-request-failed': 'offline', 'auth/invalid-credential': 'wrong', 'auth/wrong-password': 'wrong', 'auth/user-not-found': 'wrong', 'auth/invalid-login-credentials': 'wrong', 'auth/email-already-in-use': 'taken', 'auth/invalid-email': 'bad-email', 'auth/missing-email': 'bad-email', 'auth/too-many-requests': 'slow-down', 'auth/quota-exceeded': 'slow-down', 'auth/admin-restricted-operation': 'closed', 'auth/operation-not-allowed': 'closed', 'auth/expired-action-code': 'old-link', 'auth/invalid-action-code': 'old-link', 'auth/user-disabled': 'disabled', 'auth/user-token-expired': 'again', 'auth/requires-recent-login': 'again' };
-  const OURS = ['quota_exceeded', 'quota_or_state', 'offline', 'no-accounts', 'bad-code', 'newer', 'key', 'revoked', 'gone'];
+  const OURS = ['quota_exceeded', 'quota_or_state', 'offline', 'no-accounts', 'bad-code', 'newer', 'key', 'revoked', 'gone', 'no-mail', 'other-email', 'no-account'];
   const plain = e => err(CODES[e && e.code] || (OURS.includes(e && e.code) ? e.code : 'unavailable'));
   const tidy = f => async (...a) => { try { return await f(...a); } catch (e) { throw plain(e); } };
   async function online() { if (!navigator.onLine) throw err('offline'); await load(); if (!user() || !me) throw err('revoked'); }
@@ -216,7 +218,7 @@ const Host = (() => {
   }
 
   /* ---------- accounts ---------- */
-  let half = null; // signed in, but the entries are still locked
+  let half = null, linked = null; // half: signed in, but the entries are still locked. linked: whom the link from the email belongs to
   const writeBox = (id, x) => fb.F.setDoc(boxRef(id), { ...x, t: fb.F.serverTimestamp() }, { merge: true });
   const readBox = async id => { const s = await fb.F.getDoc(boxRef(id)); return s.exists() ? s.data() : null; };
   const wrap = async (withKey, raw, id) => bytes(await Lock.wrap(withKey, raw, id));
@@ -257,9 +259,20 @@ const Host = (() => {
     confirmed: tidy(async () => { await load(); const u = user(); if (!u) throw err('again'); await u.reload(); if (!u.emailVerified) return null; await u.getIdToken(true); return next(); }),
     newCode: () => Lock.newCode(),
     saveCode: tidy(async code => { await online(); await writeBox(me.uid, { r: await wrap(await Lock.fromCode(code), me.raw, me.uid) }); return next(); }),
-    forgot: tidy(async email => { await load(); await fb.A.sendPasswordResetEmail(fb.auth, Lock.mail(email)); }),
-    readLink: tidy(async code => { await load(); return fb.A.verifyPasswordResetCode(fb.auth, code); }),
-    reset: tidy(async (code, email, password) => { const c = await Lock.fromPassword(password, email); await fb.A.confirmPasswordReset(fb.auth, code, c.signIn); }),
+    /* Forgotten password: a sign-in link, because Firebase's own reset link asks for the password on a page by Google. Google would see it there, and it wouldn't fit the code made from it here. */
+    forgot: tidy(async email => { await load(); await fb.A.sendSignInLinkToEmail(fb.auth, Lock.mail(email), { url: location.origin + '/', handleCodeInApp: true }).catch(e => { throw e.code === 'auth/quota-exceeded' ? err('no-mail') : e; }); }),
+    /* is the link still good? looking doesn't use it up */
+    readLink: tidy(async link => { await load(); await fb.A.checkActionCode(fb.auth, new URL(link).searchParams.get('oobCode')); }),
+    /* the link signs in for a moment, apart from whoever is signed in on this device, and only to save the new password */
+    reset: tidy(async (link, email, password) => {
+      const { A, aside } = await load();
+      if (!linked || linked.link !== link) {
+        const r = await A.signInWithEmailLink(aside(), Lock.mail(email), link).catch(e => { throw e.code === 'auth/invalid-email' ? err('other-email') : e; });
+        if (A.getAdditionalUserInfo(r).isNewUser) { await A.deleteUser(r.user); throw err('no-account'); } // a link makes an account when there is none
+        linked = { link, u: r.user };
+      }
+      await A.updatePassword(linked.u, (await Lock.fromPassword(password, linked.u.email)).signIn); linked = null; await A.signOut(aside());
+    }),
     confirmLink: tidy(async code => { await load(); await fb.A.applyActionCode(fb.auth, code); }),
     changePassword: tidy(async (now, then) => {
       const p = await check(now), c = await Lock.fromPassword(then, me.email), w = await wrap(c.key, me.raw, me.uid);

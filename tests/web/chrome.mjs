@@ -40,10 +40,11 @@ export async function launch() {
       /* the middle of a control, found by what a person reads, by its label for screen readers, or by a selector */
       async spot(name) {
         for (let i = 0; ; i++) {
-          const s = await d.run(name => {
+          const s = await d.run(async name => {
             const all = s => [...document.querySelectorAll(s)].filter(e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden'), top = document.querySelector('dialog[open]') || document.body, inTop = e => top.contains(e);
             let e = all('button,a,label,summary').filter(inTop).find(e => e.innerText.trim() === name) || all('button,a,input,textarea,select').filter(inTop).find(e => (e.getAttribute('aria-label') || '').startsWith(name)); if (!e) try { e = all(name).find(inTop); } catch { }
-            if (!e) return null; e.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, hit = document.elementFromPoint(x, y); return hit && (e.contains(hit) || hit.contains(e)) ? { x, y } : { covered: hit ? hit.outerHTML.slice(0, 120) : 'nothing' };
+            if (!e) return null; e.scrollIntoView({ block: 'center', behavior: 'instant' }); const from = e.getBoundingClientRect(); await new Promise(r => setTimeout(r, 40)); const r = e.getBoundingClientRect(); if (Math.abs(r.x - from.x) + Math.abs(r.y - from.y) > 1) return { covered: 'nothing, but it is still moving' }; // a sheet slides in
+            const x = r.x + r.width / 2, y = r.y + r.height / 2, hit = document.elementFromPoint(x, y); return hit && (e.contains(hit) || hit.contains(e)) ? { x, y } : { covered: hit ? hit.outerHTML.slice(0, 120) : 'nothing' };
           }, name); if (s && !s.covered) return s; if (i > 60) { await d.shot('stuck'); throw new Error(`Can’t tap "${name}" ${s ? 'because it is covered by ' + s.covered : ''}\nOn the page: ${(await d.text()).replace(/\s+/g, ' ').slice(0, 500)}`); } await nap(50);
         }
       },
