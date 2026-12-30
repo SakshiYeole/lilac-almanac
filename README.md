@@ -1,34 +1,21 @@
 # Lilac Almanac
 
-A planner for 2027, with one place for the whole year: habits, to-dos, moods, a journal, goals, a calendar, health, calories, books, a job hunt, money and a vision board.
+A planner for 2027: habits, to-dos, moods, a journal, goals, a calendar, health, calories, books, a job hunt, money and a vision board.
 
-It's a website that also installs as an app on an iPhone or a laptop. Your entries stay in sync between them, and they're locked so that only you can read them. It's free and has no ads.
-
-![The planner on a laptop and an iPhone, filled with made-up entries](screenshots/planner.jpg)
+It's a free website that also installs as an app on an iPhone or a laptop. Your entries stay in sync between them, and only you can read them.
 
 **Open the planner: https://lilac-almanac.web.app**
 
+![The planner on a laptop and an iPhone, filled with made-up entries](screenshots/planner.jpg)
+
 ## Use it
 
-**On an iPhone**
+- **On an iPhone:** open the link in Safari, tap **Share**, then **Add to Home Screen**. Open the new **Planner** icon and start there.
+- **On a laptop:** open the link. For a window of its own, choose **File > Add to Dock** in Safari (macOS 14 or newer), or **Install** in Chrome's address bar.
+- **On both, in sync:** create an account, then sign in on the other device.
+- **Without an account:** choose **Use it on this device only**. Nothing you write leaves the device. You can create an account later, and your entries come along.
 
-1. Open the link in Safari and tap **Share**. It's in the browser's bar, or behind the button with three lines or three dots beside the address.
-2. Choose **Add to Home Screen**, then **Add**. If it isn't in the list, tap **View More** first.
-3. Open the new **Planner** icon and start there.
-
-**On a laptop**
-
-Open the link. For a window of its own, choose **File > Add to Dock** in Safari (macOS 14 or newer), or **Install** in Chrome's address bar.
-
-**On both, in sync**
-
-Create an account with an email address and a password, then sign in on the other device. A change on one device shows on the other within a second or two.
-
-**Without an account**
-
-Choose **Use it on this device only**. Nothing you write leaves the device. You can create an account later, and your entries come along.
-
-The planner also opens without internet. Changes are sent when the connection is back.
+It also opens without internet. Changes are sent when the connection is back.
 
 ## Who can read your entries
 
@@ -40,9 +27,7 @@ flowchart LR
   B <-->|locked entries| C["Your iPhone<br>locks and unlocks"]
 ```
 
-1. When you create an account, your device makes a random key. Everything you write, and every photo, is locked with it before it's sent.
-2. Your password never leaves the device. The device turns it into two codes: one signs you in, the other opens the key.
-3. A recovery code opens the key too, in case you forget the password.
+Your device locks everything you write, and every photo, before it's sent. Your password opens the lock and never leaves the device. A recovery code opens it too, in case you forget the password.
 
 **If you lose both** the password and the recovery code, and no device still has your planner, nobody can open your entries. A backup file is the way back: **Settings > Download a backup**.
 
@@ -61,8 +46,6 @@ flowchart LR
 
 ## Run your own copy
 
-### On your computer
-
 You need [Node.js](https://nodejs.org) 22 or newer and Java 21 or newer.
 
 ```bash
@@ -72,13 +55,12 @@ npm ci
 npm start
 ```
 
-Then open http://localhost:5050. The first start downloads Google's test database (about 140 MB). It runs on your computer, and its accounts and entries are gone when you stop it.
+Then open http://localhost:5050. The first start downloads Google's test database (about 140 MB). Its accounts and entries are gone when you stop it. No emails are sent: the link that confirms an address appears in the terminal, so open it from there.
 
-No emails are sent. The links that confirm an address or lead to a new password appear in the terminal instead. Open them there, then go back to the planner.
+`npm test` runs the tests. It needs Google Chrome, and `npm start` has to be stopped first.
 
-`npm test` runs every test in about a minute. It needs Google Chrome, which it opens out of sight with an empty profile. Stop `npm start` first, because both use the same ports.
-
-### On the web, for free
+<details>
+<summary>Put your copy on the web, for free</summary>
 
 1. In the [Firebase console](https://console.firebase.google.com), create a project. Leave Google Analytics off. No card is needed.
 2. On the project's overview page, add a web app (the **Web** icon). Firebase asks for a site ID on the way. It becomes the address, `https://SITE-ID.web.app`, and can't be changed. Do this before step 3, or Firebase picks the ID.
@@ -98,33 +80,11 @@ If you create an account and the page answers "This copy of the planner has no a
 
 The free plan has [daily limits](https://firebase.google.com/pricing). By estimate they fit about 80 people a day. Links for a forgotten password are much scarcer: Firebase sends [5 a day](https://firebase.google.com/docs/auth/limits) for all accounts together. To stop new accounts, switch them off in **Security > Authentication > Settings**.
 
-## Change the code
-
-Plain HTML, CSS and JavaScript, without a framework or a build step. The planner covers 2027 only: the year is fixed in the code.
-
-| File | What it does |
-|---|---|
-| `web/index.html`, `web/style.css` | The empty page that the scripts fill, and the look |
-| `web/scenes.js` | Draws the scenes |
-| `web/store.js` | Saving, dates and calculations |
-| `web/ui.js` | Shared pieces: forms, icons, colours |
-| `web/pages.js`, `web/app.js` | What each page shows, and what each tap does |
-| `web/foods.js`, `web/calories.js` | The food list and the calories page |
-| `web/lock.js` | Locks and unlocks entries |
-| `web/host.js` | The only file that talks to Firebase |
-| `web/start.js` | Start page, accounts, recovery code |
-| `web/sw.js` | Keeps the site for use without internet |
-| `web/privacy.html`, `web/privacy.js` | The privacy page |
-| `web/vendor/` | Firebase's own files, copied from its npm package |
-| `firestore.rules` | Who may read and change what in the database |
-| `tests/web/` | The tests that `npm test` runs |
-| `tools/foods/` | Works out the food numbers, with the [source of each one](tools/foods/SOURCES.md) |
-
-Two tools help before publishing: `node tools/stamp.mjs` gives the site a new version number (`npx firebase deploy` runs it by itself), and `bash tools/public-check.sh` looks for keys, email addresses and other private details in every version of every file.
+</details>
 
 ## Credits
 
-- **Food numbers:** U.S. Department of Agriculture, Agricultural Research Service. [FoodData Central](https://fdc.nal.usda.gov/). They are estimates for typical portions.
+- **Food numbers:** U.S. Department of Agriculture, Agricultural Research Service. [FoodData Central](https://fdc.nal.usda.gov/). They are estimates for typical portions, with the [source of each one](tools/foods/SOURCES.md).
 - **Fonts:** [Fraunces](https://github.com/undercasetype/Fraunces) and [Manrope](https://github.com/googlefonts/manrope), SIL Open Font License 1.1.
 - **Sign-in and database:** [Firebase JavaScript SDK](https://github.com/firebase/firebase-js-sdk) by Google, Apache License 2.0.
 
