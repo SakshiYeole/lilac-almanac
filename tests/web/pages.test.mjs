@@ -33,13 +33,31 @@ describe('in a browser', { concurrency: 3, skip: !CHROME && 'Chrome isn’t inst
     await d.type('Add something to do', 'Zebra task'); await d.tap('Add'); await has('Zebra task'); for (const i of [1, 2, 3]) await d.tap(`.habit:nth-child(${i}) .hit`); await has('All 3 habits done');
     await d.type('main textarea', 'A line in the journal'); await d.tap('.moods button'); await d.shot('today', true);
     await page(d, 'goals'); await d.tap('More progress on Read'); await d.until('the goal moves', () => goals().some(g => goalPct(g) > 0));
-    await page(d, 'health'); await d.tap('Add a glass'); await d.until('a glass of water', () => day(today()).water === 1);
+    await page(d, 'health'); await d.tap('Add a glass'); await d.until('a glass of water', () => day(today()).water === 1 && /^1 of \d+ glasses$/.test(document.querySelector('.cnt').textContent));
     await page(d, 'calories'); await d.type('#food-in', '2 idli and a banana'); await d.tap('[data-a=foodAll]'); await d.until('two foods', () => Object.keys(day(today()).food || {}).length === 2); assert.equal(await d.run(() => !!document.querySelector('#food-photo')), false);
     await page(d, 'finances'); await d.tap('Add spending'); await d.type('#sheet [name=amt]', '250'); await d.type('What for', 'Zebra spend'); await d.tap('Save'); await has('Zebra spend');
     await page(d, 'vision-board'); await d.files('#photo', [picture]); await d.until('the photo shows', () => { const i = document.querySelector('.bi img'); return i && i.src.startsWith('blob:') && i.naturalWidth > 100; });
     const bad = []; for (const p of PAGES) { await page(d, p); await nap(80); const over = await wide(d); if (over > 0) bad.push(`${p} is ${over} px too wide`); await d.shot(p, true); } assert.deepEqual(bad, []);
-    await page(d, 'today'); await saved(d); await d.reload(); await has('Zebra task'); assert.equal(await d.run(() => document.querySelector('main textarea').value), 'A line in the journal'); await d.until('Besley', () => document.fonts.check('600 20px Besley') && [...document.fonts].some(f => f.status === 'loaded'));
+    await page(d, 'today'); await saved(d); await d.reload(); await has('Zebra task'); assert.equal(await d.run(() => document.querySelector('main textarea').value), 'A line in the journal'); await d.until('both fonts', () => ['Fraunces', 'Manrope'].every(n => [...document.fonts].some(f => f.family === n && f.status === 'loaded')));
     await d.until('kept for offline use', () => navigator.serviceWorker.controller); await d.offline(true); await d.reload(); await has('Zebra task'); await page(d, 'vision-board'); await d.until('the photo is still here', () => document.querySelector('.bi img').naturalWidth > 100); await d.offline(false); assert.deepEqual(d.errors, []); await d.close();
+  });
+
+  test('the last to-do of the day brings confetti, a new tick bounces, and cards fade in when the page changes', async () => {
+    const d = await visitor(1280), box = n => `.todo li:nth-child(${n}) .ck`, party = () => d.run(() => document.querySelector('#party').innerText), seen = () => d.run(() => [window.bounces, window.fades]);
+    await d.until('the welcome message is gone', () => !document.querySelector('#party.on')); await d.run(() => {
+      window.bounces = 0; window.fades = 0; const f = Element.prototype.animate; Element.prototype.animate = function (...a) { window.bounces++; return f.apply(this, a); }; document.addEventListener('animationstart', e => { if (e.animationName === 'fade' && e.target.matches('.card')) window.fades++; });
+      setItem('todos-' + today().slice(0, 7), today().slice(0, 7) + '-later', { t: 'Due next week', due: addDays(today(), 7), done: false, at: Date.now() + 1e6 }); // not for today
+    });
+    for (const t of ['Zebra task', 'Yak task']) { await d.type('Add something to do', t); await d.tap('Add'); await d.sees(t); } await d.tap(box(1)); assert.equal(await party(), ''); assert.deepEqual(await seen(), [1, 0]); await d.until('it joins the finished ones', () => document.querySelector('.todo li:last-child').matches('.done'));
+    await d.tap(box(1)); await d.sees('All to-dos done'); assert.ok(await d.run(() => document.querySelectorAll('#party i').length) > 50); await d.shot('confetti'); await d.until('the confetti is gone', () => !document.querySelector('#party.on')); assert.deepEqual(await seen(), [2, 0]);
+    await d.tap('.todo li.done .ck'); await nap(600); assert.equal(await party(), ''); assert.deepEqual(await seen(), [2, 0]); await page(d, 'goals'); await d.until('the cards fade in', () => window.fades > 0); await d.until('and stop', () => !document.querySelector('#page.in')); const [, fades] = await seen(); await d.tap('More progress on Read'); await nap(200); assert.equal((await seen())[1], fades);
+    await page(d, 'today'); await d.calm(); await d.tap(box(1)); await d.sees('All to-dos done'); assert.equal(await d.run(() => document.querySelectorAll('#party i').length), 0); await saved(d); await d.reload(); await d.sees('Yak task'); assert.equal(await party(), ''); assert.equal(await d.run(() => list('todos-' + today().slice(0, 7)).filter(t => t.done).length), 2); assert.deepEqual(d.errors, []); await d.close();
+  });
+
+  test('the scene shows behind every page, and no number is dotted', async () => {
+    const d = await visitor(1280), bare = []; for (const p of PAGES) { await page(d, p); if (!await d.run(() => { const e = document.querySelector('#scene'), c = getComputedStyle(e); return c.visibility === 'visible' && +c.opacity === 1 && e.offsetHeight > 200 && !!document.querySelector('#art').innerHTML; })) bare.push(p); } assert.deepEqual(bare, []);
+    const read = await d.run(() => ['₹1,204', '39%', '7.5'].map(v => { const e = document.createElement('p'); e.innerHTML = big(v); return e.textContent; })); assert.deepEqual(read, ['₹1,204', '39%', '7.5']);
+    const dotted = []; for (const p of PAGES) { await page(d, p); if (await d.run(() => [...document.querySelectorAll('.big')].some(e => !getComputedStyle(e).fontFamily.startsWith('Fraunces')) || [...document.fonts].some(f => f.family === 'Doto'))) dotted.push(p); } assert.deepEqual(dotted, []); assert.deepEqual(d.errors, []); await d.close();
   });
 
   test('a photo loses the place it was taken at before it is saved', async () => {

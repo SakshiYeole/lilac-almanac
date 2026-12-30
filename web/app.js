@@ -68,7 +68,7 @@ const ACT = {
   scene(e) { Store.patch('settings', { scene: e.v }); }, tod(e) { Store.patch('settings', { tod: e.v }); },
   preset(e) { Store.patch('settings', { c1: e.x, c2: e.y }); },
   dayGo(e) { const d = addDays(U.d, +e.n); if (d <= today()) { U.d = d; render(); } }, dayNow() { U.d = today(); render(); },
-  habit(e) { const h = byId('habits', e.id); setHabit(h, U.d, !doneOn(h, U.d)); }, editH() { U.editH = !U.editH; render(); }, habitNew: () => habitForm(), habitEdit: e => habitForm(byId('habits', e.id)),
+  habit(e, el) { const h = byId('habits', e.id), on = !doneOn(h, U.d); setHabit(h, U.d, on); if (on) bounce($('.tickc', el.parentNode)); }, editH() { U.editH = !U.editH; render(); }, habitNew: () => habitForm(), habitEdit: e => habitForm(byId('habits', e.id)),
   mood(e) { setDay(U.d, { mood: e.v && day(U.d).mood !== e.v ? e.v : null }); }, dayMood(e) { setDay(sheetDay, { mood: e.v || null }); },
   todoStar(e) { const t = byId(todoKey(e.id), e.id); setItem(todoKey(e.id), e.id, { star: !t.star }); }, todoDel: e => removeItem(todoKey(e.id), e.id, 'To-do'),
   todoEdit(e) { const t = byId(todoKey(e.id), e.id); openForm({ title: 'Edit to-do', fields: [{ id: 't', label: 'To-do', req: true, max: 300 }, { id: 'due', label: 'Due', type: 'date' }], values: t, del: () => removeItem(todoKey(e.id), e.id, 'To-do'), save: v => setItem(todoKey(e.id), e.id, v) }); },
@@ -109,7 +109,11 @@ const ACT = {
 /* ---------- ticks, picks and files ---------- */
 const CHG = {
   ...FOOD_CHG,
-  todo(el, e) { const on = el.checked; setItem(todoKey(e.id), e.id, { done: on, doneOn: on ? U.d : null }); },
+  todo(el, e) {
+    const on = el.checked, left = () => todos().filter(t => !t.done && !(t.due > today())).length, was = left(); // to-dos due later don’t count for today
+    U.just = on ? e.id : null; clearTimeout(CHG.t); CHG.t = setTimeout(() => { U.just = null; render(); }, 500); // it stays in place while its tick bounces, then joins the finished ones
+    setItem(todoKey(e.id), e.id, { done: on, doneOn: on ? U.d : null }); if (on && U.d === today() && was && !left()) party(was === 1 && todos().filter(t => t.doneOn === U.d).length === 1 ? 'To-do done' : 'All to-dos done', 'That’s everything for today.');
+  },
   gstep(el, e) { const t = totalPct(), g = byId('goals', e.g), p = goalPct(g); setItem('goals', e.g, { steps: { [e.id]: { done: el.checked } } }); if (p < 100 && goalPct(byId('goals', e.g)) >= 100) party('Goal reached', g.t); },
   dayHabit(el, e) { setHabit(byId('habits', e.id), e.d, el.checked); }, groc(el, e) { setItem('groceries', e.id, { done: el.checked }); }, mgoal(el, e) { setItem('month-' + U.mm, e.id, { done: el.checked }, 'goals'); }, subPaid(el, e) { Store.patch('money-' + U.fm, { paid: { [e.id]: el.checked ? true : null } }); },
   jobStage(el, e) { setItem('jobs', e.id, { stage: el.value }); if (el.value === 'offer') party('Job offer', byId('jobs', e.id).co || byId('jobs', e.id).role || ''); }, cur(el) { Store.patch('settings', { cur: el.value }); }, week(el) { Store.patch('settings', { week: +el.value }); },
@@ -165,23 +169,24 @@ function importIcs(text) {
 let themeKey = '', artKey = '', raf = 0;
 function paint() {
   const l = look(), k = JSON.stringify(l); if (k !== themeKey) { themeKey = k; applyTheme(l); }
+  $('meta[name=theme-color]').content = document.documentElement.style.getPropertyValue('--sky0'); // the bar around the page takes the colour of the sky
   if (k !== artKey) { artKey = k; const im = new Image(); im.alt = ''; im.onload = () => { const a = $('#art'), old = [...a.children]; a.append(im); setTimeout(() => old.forEach(o => o.remove()), 700); }; im.src = thumb(l.scene, l.tod); }
   morph($('#live'), sceneLive(l.scene, l.tod, l.c1, l.c2, doneCount(U.d), habits().length));
 }
 const STAT = { saved: 'Saved', saving: 'Saving…', local: 'Saved on this device', retry: 'Kept here, not sent yet', offline: 'Can’t reach your account', blocked: 'Changes can’t be saved', full: 'Storage is full' };
 function nav() {
   const w = (S().word || '').trim();
-  morph($('#side'), `<a class="brand" href="#today" aria-label="2027 planner">${dots('2027', 'n30')}${w ? `<em>${esc(w)}</em>` : ''}</a><div class="links">${PAGES.map(([k, n]) => `<a href="#${k}" ${k === U.route ? 'aria-current="page"' : ''} title="${n}">${ic(k, 21)}<span>${n}</span></a>`).join('')}</div><p class="stat ${/saved|saving|local/.test(Store.status) ? '' : 'bad'}" role="status"><i></i><span>${STAT[Store.status] || ''}</span></p>`);
+  morph($('#side'), `<a class="brand" href="#today" aria-label="2027 planner">${big('2027', 'n30')}${w ? `<em>${esc(w)}</em>` : ''}</a><div class="links">${PAGES.map(([k, n]) => `<a href="#${k}" ${k === U.route ? 'aria-current="page"' : ''} title="${n}">${ic(k, 21)}<span>${n}</span></a>`).join('')}</div><p class="stat ${/saved|saving|local/.test(Store.status) ? '' : 'bad'}" role="status"><i></i><span>${STAT[Store.status] || ''}</span></p>`);
   morph($('#tabs'), ['today', 'calendar', 'goals', 'health'].map(k => `<a href="#${k}" ${k === U.route ? 'aria-current="page"' : ''}>${ic(k, 23)}<span>${PAGES.find(p => p[0] === k)[1]}</span></a>`).join('') + `<button type="button" data-a="more" ${['today', 'calendar', 'goals', 'health'].includes(U.route) ? '' : 'aria-current="page"'}>${ic('more', 23)}<span>More</span></button>`);
 }
 function welcome() {
   const w = $('#welcome'), show = Store.confirmed && !S().started; if (!show) { if (w.innerHTML) { w.innerHTML = ''; document.body.classList.remove('wel'); } return; } if (w.innerHTML) return;
   document.body.classList.add('wel'); const ng = !goals().length, nh = !habits().length;
-  w.innerHTML = `<form class="card" data-s="welcome">${dots('2027', 'wdots')}<h1>Set up your planner</h1><p>You can change all of this later.</p><div class="f"><label for="w-name">What’s your name?</label><input id="w-name" name="name" maxlength="40" autocomplete="off"></div><div class="f"><label for="w-word">One word for how you want 2027 to feel</label><input id="w-word" name="word" maxlength="24" autocomplete="off"></div>${ng ? `<div class="f"><span class="lab">Your biggest goals (optional)</span>${[1, 2, 3].map(i => `<input data-g aria-label="Goal ${i}" maxlength="80" autocomplete="off">`).join('')}</div>` : ''}${nh ? `<div class="f"><span class="lab">Habits to track every day (optional)</span>${[1, 2, 3, 4].map(i => `<input data-h aria-label="Habit ${i}" maxlength="60" autocomplete="off">`).join('')}</div>` : ''}<button class="btn">Start my 2027</button></form>`;
+  w.innerHTML = `<form class="card" data-s="welcome">${big('2027', 'wbig')}<h1>Set up your planner</h1><p>You can change all of this later.</p><div class="f"><label for="w-name">What’s your name?</label><input id="w-name" name="name" maxlength="40" autocomplete="off"></div><div class="f"><label for="w-word">One word for how you want 2027 to feel</label><input id="w-word" name="word" maxlength="24" autocomplete="off"></div>${ng ? `<div class="f"><span class="lab">Your biggest goals (optional)</span>${[1, 2, 3].map(i => `<input data-g aria-label="Goal ${i}" maxlength="80" autocomplete="off">`).join('')}</div>` : ''}${nh ? `<div class="f"><span class="lab">Habits to track every day (optional)</span>${[1, 2, 3, 4].map(i => `<input data-h aria-label="Habit ${i}" maxlength="60" autocomplete="off">`).join('')}</div>` : ''}<button class="btn">Start my 2027</button></form>`;
 }
 function draw() {
   raf = 0; if (Store.mode === 'loading') return; document.body.classList.toggle('still', U.route !== 'today'); paint(); nav();
-  const p = $('#page'); if (p.dataset.r !== U.route) { p.innerHTML = ''; p.dataset.r = U.route; } morph(p, RENDER[U.route]()); if (sheetLive && $('#sheet').open) morph($('#sheet-body'), sheetLive()); welcome();
+  const p = $('#page'); if (p.dataset.r !== U.route) { p.innerHTML = ''; p.dataset.r = U.route; p.classList.add('in'); clearTimeout(draw.t); draw.t = setTimeout(() => p.classList.remove('in'), 700); } morph(p, RENDER[U.route]()); if (sheetLive && $('#sheet').open) morph($('#sheet-body'), sheetLive()); welcome();
 }
 function render(now) { if (now) { cancelAnimationFrame(raf); draw(); } else if (!raf) raf = requestAnimationFrame(draw); }
 function route(first) {
@@ -190,7 +195,7 @@ function route(first) {
 
 /* ---------- listeners ---------- */
 document.addEventListener('click', ev => { const el = ev.target.closest('[data-a]'); if (!el || el.disabled) { if (ev.target.id === 'sheet') closeSheet(); else if (U.sel && ev.target.id === 'board') ACT.bNone(); return; } const f = ACT[el.dataset.a]; if (f) { ev.preventDefault(); f(el.dataset, el); } });
-document.addEventListener('change', ev => { const f = CHG[ev.target.dataset.c]; if (f) f(ev.target, ev.target.dataset); });
+document.addEventListener('change', ev => { if (ev.target.checked && ev.target.closest('.ck')) bounce(ev.target.nextElementSibling); const f = CHG[ev.target.dataset.c]; if (f) f(ev.target, ev.target.dataset); });
 document.addEventListener('input', ev => { const f = INP[ev.target.dataset.i]; if (f) f(ev.target, ev.target.dataset); });
 document.addEventListener('focusout', ev => { if (ev.target.dataset && ev.target.dataset.i) render(); });
 document.addEventListener('submit', ev => { const f = ev.target, k = f.dataset.s; if (!SUB[k]) return; ev.preventDefault(); const d = f.querySelector('[data-draft]'); if (d) { const v = d.value.trim(); if (!v) return; d.value = ''; SUB[k](f, v); } else SUB[k](f); });

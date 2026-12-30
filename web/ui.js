@@ -10,18 +10,10 @@ const cash = n => { n = Math.abs(Math.round((+n || 0) * 100) / 100); return new 
 const money = n => (n < 0 ? '−' : '') + cur() + cash(n);
 const num = v => { const n = parseFloat(String(v).replace(/[^\d.,-]/g, '').replace(/,/g, '')); return isFinite(n) ? n : 0; };
 
-/* big numerals built from small squares, like a flip clock; only used large */
-const DOTS = { 0: '01110100011001110101110011000101110', 1: '00100011000010000100001000010001110', 2: '01110100010000100010001000100011111', 3: '11111000100010000010000011000101110', 4: '00010001100101010010111110001000010', 5: '11111100001111000001000011000101110', 6: '00110010001000011110100011000101110', 7: '11111000010001000100010000100001000', 8: '01110100011000101110100011000101110', 9: '01110100011000101111000010001001100', '%': '11000110010001000100010001001100011', '/': '00000000010001000100010001000000000', '-': '00000000000000011111000000000000000' };
-function dots(text, cls = '') {
-  let x = 0, d = ''; const W = .86, px = (a, b) => `M${a + .07},${b + .07}h${W}v${W}h${-W}z`;
-  for (const ch of String(text)) {
-    if (ch === ',' || ch === '.') { d += px(x, 6); if (ch === ',') d += px(x, 7); x += 2; continue; }
-    if (ch === ' ') { x += 3; continue; }
-    const g = DOTS[ch]; if (!g) continue;
-    for (let i = 0; i < 35; i++) if (g[i] === '1') d += px(x + i % 5, Math.floor(i / 5));
-    x += 6;
-  }
-  return `<svg class="dots ${cls}" viewBox="0 0 ${Math.max(1, x - 1)} 8" role="img" aria-label="${esc(text)}"><path d="${d}" fill="currentColor"/></svg>`;
+/* a big number, in the font of the headings. --n is its width in digits, so that a long amount can shrink to fit */
+function big(text, cls = '') {
+  text = String(text); const wide = [...text].reduce((w, ch) => w + (/[.,]/.test(ch) ? .5 : ch === '%' ? 1.4 : 1), 0);
+  return `<span class="big ${cls}" style="--n:${wide.toFixed(2)}">${esc(text)}</span>`;
 }
 
 const I = {
@@ -107,10 +99,15 @@ function removeItem(key, id, what, f = 'items', after) {
   const old = clone((Store.get(key)[f] || {})[id]); setItem(key, id, null, f);
   toast(`${what} deleted`, () => { setItem(key, id, old, f); }); after && after(old);
 }
+const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+/* a small bounce for a tick that was just set, never for ticks that were already there */
+function bounce(el) { if (el && !calm()) el.animate({ transform: ['scale(1)', 'scale(.84)', 'scale(1.15)', 'scale(.98)', 'scale(1)'] }, { duration: 420, easing: 'ease-out' }); }
+/* a short message with paper confetti in the two chosen colours */
 function party(big, small) {
-  const el = $('#party'), cs = [S().c1 || '#b9a7f2', S().c2 || '#ffc3a3', '#ffe08a', '#a9dcf7', '#b7e6b9', '#ffffff'];
-  el.innerHTML = `<div class="tada"><strong>${esc(big)}</strong><span>${esc(small)}</span></div>` + (matchMedia('(prefers-reduced-motion:reduce)').matches ? '' : Array.from({ length: 46 }, (_, i) => `<i style="left:${(i * 37) % 100}%;background:${cs[i % 6]};--x:${(i % 7 - 3) * 34}px;--r:${(i * 97) % 720}deg;animation-delay:${(i % 12) * .06}s;${i % 3 ? '' : 'border-radius:50%'}"></i>`).join(''));
-  el.classList.add('on'); clearTimeout(party.t); party.t = setTimeout(() => { el.classList.remove('on'); el.innerHTML = ''; }, 3800);
+  const el = $('#party'), { c1, c2 } = look(), cs = [c1, c2, tone(c1, .56, 1.25), tone(c2, .7, 1.2), mix(c1, '#ffffff', .55), mix(c2, '#ffffff', .5)], r = (a, b) => (a + Math.random() * (b - a)).toFixed(2);
+  const bit = (_, i) => `<i style="left:${r(0, 100)}%;--x:${r(-90, 90)}px;--t:${r(2.6, 4.2)}s;--d:${r(0, .7)}s"><b style="background:${cs[i % 6]};width:${r(6, 10)}px;height:${r(9, 15)}px;--s:${r(.5, 1.1)}s;--z:${r(0, 180)}deg"></b></i>`;
+  el.innerHTML = `<div class="tada"><strong>${esc(big)}</strong><span>${esc(small)}</span></div>` + (calm() ? '' : Array.from({ length: 80 }, bit).join(''));
+  el.classList.add('on'); clearTimeout(party.t); party.t = setTimeout(() => { el.classList.remove('on'); el.innerHTML = ''; }, 5000);
 }
 
 /* ---------- colours for the whole page, from two favourites and the hour ---------- */
@@ -118,13 +115,15 @@ const PRESETS = [['Lavender and peach', '#b9a7f2', '#ffc3a3'], ['Rose and sky', 
 const autoTod = (h = new Date().getHours()) => h >= 5 && h < 12 ? 'morning' : h >= 12 && h < 17 ? 'afternoon' : h >= 17 && h < 21 ? 'evening' : 'night';
 const look = () => { const s = S(); return { scene: SCENES[s.scene] ? s.scene : 'mountain', tod: TODS[s.tod] ? s.tod : autoTod(), c1: s.c1 || '#b9a7f2', c2: s.c2 || '#ffc3a3' }; };
 function applyTheme({ scene, tod, c1, c2 }) {
+  const pale = x => { const L = toLab(x)[0], low = .74; return tod === 'night' || L >= low ? x : mix(x, '#ffffff', (low - L) / (1 - L)); }; // by day a dark colour gets lighter, so that words on it stay readable
   const N = tod === 'night', E = tod === 'evening', r = document.documentElement.style, ink = N ? '#f5f3ff' : mix(tone(c1, .3, .75), '#2a2959', .55), sky = skyOf(scene, tod, c1, c2);
+  const mid = pale(N ? '#141748' : mix(mix(c1, c2, .08), '#ffffff', E ? .46 : .66)); // the middle of the background, mostly the first colour. Also in the cards: at night in the same shade, by day almost white, so that a peach glow behind them stays peach
   const v = {
-    '--c1': c1, '--c2': c2, '--ink': ink, '--soft': N ? '#c6c7ee' : mix(tone(c1, .45, .5), '#56558a', .6), '--sky-ink': N || E ? '#ffffff' : ink,
+    '--c1': c1, '--c2': c2, '--ink': ink, '--soft': N ? '#c6c7ee' : mix(tone(c1, E ? .37 : .41, .5), E ? '#424177' : '#4c4b81', .6), '--sky-ink': N || E ? '#ffffff' : ink,
     '--a1': N ? tone(c1, .78, 1.1) : tone(c1, .56, 1.25), '--a2': tone(c2, .74, 1.2), '--a1s': N ? tone(c1, .42, .8) : tone(c1, .9, .5),
-    '--g0': N ? mix('#1a1f5c', c1, .1) : E ? mix(c2, '#ff9fae', .3) : mix(c2, '#ffffff', .38), '--g1': N ? mix('#23206a', c1, .14) : mix(c1, '#ffffff', E ? .2 : .42), '--g2': N ? mix('#2b2163', c2, .12) : mix(c2, '#ffffff', E ? .35 : .55), '--g3': N ? '#141748' : mix(mix(c1, c2, .5), '#ffffff', E ? .4 : .62),
-    '--card': N ? 'rgba(38,42,108,.76)' : 'rgba(255,255,255,.74)', '--edge': N ? 'rgba(255,255,255,.14)' : 'rgba(255,255,255,.9)', '--in': N ? 'rgba(255,255,255,.09)' : 'rgba(255,255,255,.6)', '--line': N ? 'rgba(255,255,255,.14)' : 'rgba(70,60,130,.13)', '--rule': N ? 'rgba(255,255,255,.26)' : 'rgba(70,60,130,.24)',
-    '--shade': N ? 'rgba(4,6,40,.5)' : 'rgba(70,58,140,.24)', '--btn': N ? '#ffffff' : ink, '--btn-ink': N ? '#262a66' : '#ffffff', '--solid': N ? '#2b2f78' : mix(c1, '#ffffff', .88), '--sky0': sky[0]
+    '--g0': pale(N ? mix('#1a1f5c', c1, .1) : E ? mix(mix(c2, '#ff9fae', .3), '#ffffff', .3) : mix(c2, '#ffffff', .45)), '--g1': pale(N ? mix('#23206a', c1, .14) : mix(c1, '#ffffff', E ? .2 : .42)), '--g2': pale(N ? mix('#2b2163', c2, .12) : mix(c2, '#ffffff', E ? .35 : .45)), '--g3': mid,
+    '--card': `color-mix(in srgb,${N ? mix(mid, '#42448e', .5 / .78) : mix(mid, '#ffffff', .9)} ${N ? 78 : 74}%,transparent)`, '--haze': `color-mix(in srgb,${E ? mix(sky[0], '#2a1650', .2) : N ? sky[0] : pale(sky[0])} ${N || E ? 92 : 76}%,transparent)`, '--edge': N ? 'rgba(255,255,255,.17)' : 'rgba(255,255,255,.8)', '--in': N ? 'rgba(255,255,255,.08)' : 'rgba(255,255,255,.5)', '--line': N ? 'rgba(255,255,255,.14)' : 'rgba(70,60,130,.13)', '--rule': N ? 'rgba(255,255,255,.26)' : 'rgba(70,60,130,.24)',
+    '--shade': N ? 'rgba(4,6,40,.55)' : `color-mix(in srgb,${tone(c1, .4, .9)} 34%,transparent)`, '--btn': N ? '#ffffff' : ink, '--btn-ink': N ? '#262a66' : '#ffffff', '--solid': N ? '#2b2f78' : mix(c1, '#ffffff', .88), '--sky0': N || E ? sky[0] : pale(sky[0])
   };
-  for (const k in v) r.setProperty(k, v[k]); document.documentElement.dataset.tod = tod; r.colorScheme = N ? 'dark' : 'light'; $('meta[name=theme-color]').content = sky[0]; // the bar around the page takes the colour of the sky
+  for (const k in v) r.setProperty(k, v[k]); document.documentElement.dataset.tod = tod; r.colorScheme = N ? 'dark' : 'light';
 }

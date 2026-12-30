@@ -1,8 +1,8 @@
 /* Keeps the site's files on this device, so the planner opens at once and without internet.
    It never sees entries: those go straight between the page and the database.
    The next two lines are written by tools/stamp.mjs before publishing. */
-const VERSION = '4fcd9e7551';
-const FILES = ["app.js","calories.js","fonts/besley-italic-latin.woff2","fonts/besley-latin.woff2","fonts/national-park-latin.woff2","foods.js","host.js","./","lock.js","manifest.webmanifest","pages.js","privacy.html","privacy.js","scenes.js","start.js","store.js","style.css","ui.js"];
+const VERSION = '7a985f9db7';
+const FILES = ["app.js","calories.js","fonts/fraunces-italic-latin.woff2","fonts/fraunces-latin.woff2","fonts/manrope-latin.woff2","foods.js","host.js","./","lock.js","manifest.webmanifest","pages.js","privacy.html","privacy.js","scenes.js","start.js","store.js","style.css","ui.js"];
 const CACHE = 'planner-' + VERSION, LOCAL = location.protocol === 'http:'; // on this computer, for people changing the code: newest file first
 
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil((async () => {

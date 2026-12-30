@@ -53,6 +53,7 @@ export async function launch() {
         const id = await d.run(name => { const l = [...document.querySelectorAll('label')].find(l => l.innerText.trim() === name && l.getClientRects().length); return l && l.htmlFor ? '#' + CSS.escape(l.htmlFor) : null; }, field); await d.tap(id || field);
         await d.run(() => document.activeElement.select && document.activeElement.select()); await to('Input.insertText', { text }); await nap(30);
       },
+      calm: () => to('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }), // a person who asked their computer for less movement
       async offline(on) { const p = { offline: on, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }; await to('Network.emulateNetworkConditions', p); for (const w of workers.filter(w => w.browserContextId === browserContextId)) try { w.session = w.session || (await send('Target.attachToTarget', { targetId: w.targetId, flatten: true })).sessionId; await send('Network.enable', {}, w.session); await send('Network.emulateNetworkConditions', p, w.session); } catch { } },
       async size(w, h = w < 640 ? 812 : 860) { d.width = w; await to('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: SHOTS ? 2 : 1, mobile: w < 640 }); await nap(150); },
       async files(selector, paths) { const { root } = await to('DOM.getDocument'), { nodeId } = await to('DOM.querySelector', { nodeId: root.nodeId, selector }); await to('DOM.setFileInputFiles', { files: paths, nodeId }); },

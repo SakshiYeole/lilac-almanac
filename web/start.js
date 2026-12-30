@@ -65,7 +65,7 @@ function show(at, more) {
   Object.assign(door, { note: '' }, more, { at }); clearInterval(door.poll); if (at === 'code' && !door.code) door.code = Host.account.newCode();
   const v = DOOR[at](), [form, html] = Array.isArray(v) ? v : ['', v], el = $('#door');
   if (Store.mode === 'loading') paint(); closeSheet(); document.body.classList.remove('loading'); document.body.classList.add('door');
-  el.innerHTML = form ? `<form class="card" data-s="${form}">${dots('2027', 'wdots')}${html}</form>` : `<section class="card">${dots('2027', 'wdots')}${html}</section>`;
+  el.innerHTML = form ? `<form class="card" data-s="${form}">${big('2027', 'wbig')}${html}</form>` : `<section class="card">${big('2027', 'wbig')}${html}</section>`;
   const h = $('h1', el); h.tabIndex = -1; h.focus({ preventScroll: true }); el.scrollTop = 0;
   if (at === 'confirm') { let n = 0; door.poll = setInterval(() => { if (++n > 200) clearInterval(door.poll); else isConfirmed(); }, 4000); }
 }

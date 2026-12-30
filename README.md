@@ -125,7 +125,7 @@ Two tools help before publishing: `node tools/stamp.mjs` gives the site a new ve
 ## Credits
 
 - **Food numbers:** U.S. Department of Agriculture, Agricultural Research Service. [FoodData Central](https://fdc.nal.usda.gov/). They are estimates for typical portions.
-- **Fonts:** [Besley](https://github.com/indestructible-type/Besley) and [National Park](https://github.com/benhoepner/National-Park), SIL Open Font License 1.1.
+- **Fonts:** [Fraunces](https://github.com/undercasetype/Fraunces) and [Manrope](https://github.com/googlefonts/manrope), SIL Open Font License 1.1.
 - **Sign-in and database:** [Firebase JavaScript SDK](https://github.com/firebase/firebase-js-sdk) by Google, Apache License 2.0.
 
 The planner's own code is free to use under the [MIT licence](LICENSE).
