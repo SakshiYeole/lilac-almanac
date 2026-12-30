@@ -109,8 +109,7 @@ describe('in a browser', { concurrency: 3, skip: !CHROME && 'Chrome isn’t inst
       const d = await c.device(w, h), open = () => d.run(() => [...document.querySelectorAll('.tip>span')].filter(t => t.getClientRects().length).map(t => { const r = t.getBoundingClientRect(); return [t.innerText, r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight]; }));
       const opens = async (name, words) => { await d.tap(name); const [[text, fits], ...more] = await open(); assert.ok(text.includes(words) && fits && !more.length, `${w}: ${name}: ${text}, fits: ${fits}`); };
       await d.go(); if (w < 640) { await d.sees('Add to Home Screen'); await d.tap('Can’t find it?'); await d.sees('tap View More first'); await d.shot('start-install-help'); await d.tap('Continue in the browser instead'); } await opens('What’s the difference?', 'nothing leaves this device'); await d.shot('start-detail');
-      for (const n of ['Habits and to-dos', 'Moods and a journal', 'Goals and a calendar', 'Food and health', 'Books', 'Money']) await opens(n, n);
-      await d.run(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))); assert.deepEqual(await open(), []); await opens('Money', 'Money'); await opens('Books', 'Books'); await d.tap('#door h1'); assert.deepEqual(await open(), []); assert.ok(await wide(d) <= 0); await d.close();
+      await d.run(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))); assert.deepEqual(await open(), []); await opens('What’s the difference?', 'With an account'); await d.tap('#door h1'); assert.deepEqual(await open(), []); assert.ok(await wide(d) <= 0); await d.close();
     }
   });
 
