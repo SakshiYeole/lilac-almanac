@@ -27,9 +27,16 @@ const legal = '<p class="hint"><a href="privacy.html" referrerpolicy="same-origi
 const LINES = '<svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" role="img" aria-label="the button with three lines"><path d="M4 7h16M4 12h16M4 17h9"/></svg>';
 const SHARE = '<svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-label="Share"><path d="M12 15V4M8.500 7.500 12 4l3.500 3.500M8 11H6.500A1.500 1.500 0 0 0 5 12.500v6A1.500 1.500 0 0 0 6.500 20h11a1.500 1.500 0 0 0 1.500-1.500v-6a1.500 1.500 0 0 0-1.500-1.500H16"/></svg>';
 
+/* an icon whose details show on hover, on a tap, or when the keyboard reaches it */
+I.info = '<circle cx="12" cy="12" r="8.500"/><path d="M12 11.500V16M12 8v.01"/>';
+let tips = 0;
+const tip = (icon, name, more) => `<span class="tip"><button type="button" class="ib" data-a="dTip" aria-label="${name}" ${more ? `aria-describedby="tip${++tips}"` : ''}>${ic(icon, 22)}</button><span ${more ? `role="tooltip" id="tip${tips}"` : 'aria-hidden="true"'}>${more || name}</span></span>`;
+const FEATS = [['check', 'Habits and to-dos'], ['note', 'Moods and a journal'], ['goals', 'Goals and a calendar'], ['health', 'Food and health'], ['bookshelf', 'Books'], ['finances', 'Money']];
+const privacy = '<a class="link" href="privacy.html" referrerpolicy="same-origin" title="What is stored and who can see it">Privacy</a>';
+
 const DOOR = {
-  install: () => `<h1>Put the planner on your iPhone</h1><ol class="steps"><li>Tap ${SHARE} <b>Share</b>. It’s in the browser’s bar, or behind ${LINES} or <b>•••</b> beside the address.</li><li>Choose <b>Add to Home Screen</b>, then <b>Add</b>. If it isn’t in the list, tap <b>View More</b> first.</li><li>Open the new <b>Planner</b> icon and start there.</li></ol><p class="hint">Start in the app, not here. It can’t see what’s typed in the browser.</p>${lnks(go2('home', 'Continue in the browser instead'))}${legal}`,
-  home: () => `<h1>A planner for your 2027</h1><p>Habits, to-dos, moods, a journal, goals, food, books and money in one place.</p><button type="button" class="btn" data-a="door" data-v="signup">Create a free account</button><p class="hint">For your laptop and phone. Both show the same planner, and only you can read it.</p><button type="button" class="btn soft" data-a="door" data-v="signin">Sign in</button>${lnks(do2('dLocal', 'Use it on this device only'))}<p class="hint">No account, and nothing leaves this device.${FADES ? ' This browser deletes it if you don’t open the planner for 7 days.' : ''} You can add an account later.</p>${legal}`,
+  install: () => `<h1>Put the planner on your iPhone</h1><ol class="steps"><li>Tap ${SHARE} <b>Share</b></li><li>Choose <b>Add to Home Screen</b></li><li>Open the new <b>Planner</b> icon and start there</li></ol><details><summary class="link">Can’t find it?</summary><p><b>Share</b> is in the browser’s bar, or behind ${LINES} or <b>•••</b> beside the address. If <b>Add to Home Screen</b> isn’t in the list, tap <b>View More</b> first.</p></details><div class="lnks">${go2('home', 'Continue in the browser instead')}${privacy}</div>`,
+  home: () => `<h1>A planner for your 2027</h1><div class="feats">${FEATS.map(f => tip(...f)).join('')}</div><button type="button" class="btn" data-a="door" data-v="signup">Create a free account</button><button type="button" class="btn soft" data-a="door" data-v="signin">Sign in</button><div class="lnks way">${do2('dLocal', 'Use it on this device only')}${tip('info', 'What’s the difference?', '<b>With an account,</b> your laptop and phone show the same planner, and only you can read it.<br><b>On this device only,</b> there’s no account, and nothing leaves this device. You can add an account later.')}${privacy}</div>${FADES ? '<p class="hint">This browser deletes it if you don’t open the planner for 7 days.</p>' : ''}`,
   signup: () => ['dSignup', `<h1>Create an account</h1>${mailField(door.email)}${passField('Password', true)}<label class="f tick"><input type="checkbox" name="ok" required><span>I’m 18 or older and have read the <a href="privacy.html"${Host.phone && installed ? '' : ' target="_blank"'} referrerpolicy="same-origin">privacy page</a></span></label>${oops}<button class="btn">Create account</button>${lnks(go2('signin', 'Sign in instead'), back())}`],
   confirm: () => `<h1>Confirm your email</h1><p>A link is on its way to <b>${esc(door.email)}</b>. Open it on any device, then come back here. Nothing after a few minutes? Look in the spam folder.</p>${oops}<button type="button" class="btn" data-a="dSent">I’ve opened the link</button>${lnks(do2('dResend', 'Send it again'), do2('dCancel', 'Use another email'))}`,
   code: () => ['dCode', `<h1>Save your recovery code</h1><p>If you forget your password, this code opens your planner. Nobody else has it, so nobody can send it to you later.</p>${codeBox()}<label class="f tick"><input type="checkbox" name="ok" required><span>It’s saved somewhere safe</span></label>${oops}<button class="btn">Open my planner</button>`],
@@ -47,6 +54,11 @@ const DOOR = {
   wait: () => '<h1>One moment…</h1>'
 };
 const codeBox = () => `<p class="rcode" translate="no">${door.code}</p><div class="chipset"><button type="button" class="btn soft" data-a="dCopy">Copy</button><button type="button" class="btn soft" data-a="dSave">Save as a file</button></div>`;
+
+/* an open detail closes when the person goes elsewhere or presses Escape */
+const shut = (ev, was = 'on') => { for (const t of document.querySelectorAll('.tip.' + was)) if (!t.contains(ev.target)) t.classList.remove(was); };
+document.addEventListener('click', ev => shut(ev)); document.addEventListener('focusin', ev => { shut(ev); shut(ev, 'off'); }); document.addEventListener('pointerover', ev => shut(ev, 'off'));
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape') for (const t of document.querySelectorAll('.tip:is(.on,:hover,:focus-within)')) { t.classList.remove('on'); t.classList.add('off'); } });
 
 /* ---------- showing a step ---------- */
 function show(at, more) {
@@ -103,6 +115,7 @@ Object.assign(SUB, {
 Object.assign(ACT, {
   door(e) { if (e.v === 'home' && Store.mode !== 'loading') return hide(); show(e.v); },
   dLocal() { Host.mode = 'local'; enter(); },
+  dTip(e, el) { const t = el.parentNode.classList; t.remove('off'); t.toggle('on'); el.nextElementSibling.scrollIntoView({ block: 'nearest' }); },
   dShow(e, el) { const i = el.previousElementSibling, on = i.type === 'password'; i.type = on ? 'text' : 'password'; el.textContent = on ? 'Hide' : 'Show'; el.setAttribute('aria-label', on ? 'Hide the password' : 'Show the password'); },
   dSent: (e, el) => busy(el, 'Checking…', async () => { const s = await Host.account.confirmed(); if (!s) throw { say: 'Not confirmed yet. Open the link in the email first.' }; go(s); }),
   dResend: (e, el) => busy(el, 'Sending…', async () => { await Host.account.sendAgain(); toast('Sent again'); }),
