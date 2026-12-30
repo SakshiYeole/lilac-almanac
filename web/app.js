@@ -64,7 +64,6 @@ const ACT = {
   close: closeSheet, undo() { const f = toastUndo; toastUndo = null; $('#toast').classList.remove('on'); f && f(); },
   formDel() { const f = formNow; closeSheet(); f && f.del && f.del(); },
   more() { openSheet(`${sheetHead('All pages')}<nav class="allp">${PAGES.map(([k, n]) => `<a href="#${k}" ${k === U.route ? 'aria-current="page"' : ''}>${ic(k, 24)}${n}</a>`).join('')}</nav>`); },
-  scenes() { openSheet('', () => `${sheetHead('Scene')}<div class="form">${scenePick()}<h3>Time of day</h3><div class="scroll">${todPick()}</div></div>`); render(); },
   scene(e) { Store.patch('settings', { scene: e.v }); }, tod(e) { Store.patch('settings', { tod: e.v }); },
   preset(e) { Store.patch('settings', { c1: e.x, c2: e.y }); },
   dayGo(e) { const d = addDays(U.d, +e.n); if (d <= today()) { U.d = d; render(); } }, dayNow() { U.d = today(); render(); },

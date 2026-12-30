@@ -60,6 +60,12 @@ describe('in a browser', { concurrency: 3, skip: !CHROME && 'Chrome isn’t inst
     const dotted = []; for (const p of PAGES) { await page(d, p); if (await d.run(() => [...document.querySelectorAll('.big')].some(e => !getComputedStyle(e).fontFamily.startsWith('Fraunces')) || [...document.fonts].some(f => f.family === 'Doto'))) dotted.push(p); } assert.deepEqual(dotted, []); assert.deepEqual(d.errors, []); await d.close();
   });
 
+  test('Today shows how many habits are done, and the scene and time of day change in Settings', async () => {
+    const d = await visitor(1280), chip = () => d.run(() => document.querySelector('.chips .chip').textContent.trim()), all = await d.run(() => habits().length);
+    assert.equal(await chip(), `0 of ${all} done`); await d.tap('.habit:nth-child(1) .hit'); await d.until('one is done', n => document.querySelector('.chips .chip').textContent.trim() === `1 of ${n} done`, all);
+    await page(d, 'preferences'); await d.tap('Night'); await d.tap('Desert'); await d.until('the look changed', () => look().tod === 'night' && look().scene === 'desert'); assert.deepEqual(d.errors, []); await d.close();
+  });
+
   test('a photo loses the place it was taken at before it is saved', async () => {
     const d = await c.device(1280); await d.go(); assert.deepEqual(await d.run(async () => {
       const c = document.createElement('canvas'); c.width = 60; c.height = 40; c.getContext('2d').fillRect(0, 0, 60, 40); const jpg = new Uint8Array(await (await new Promise(r => c.toBlob(r, 'image/jpeg'))).arrayBuffer());

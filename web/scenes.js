@@ -35,7 +35,6 @@ function lit(c, tod, e = 1) {
   const { lo, hi, k } = LIGHT[tod]; if (!k) return c;
   const L = Math.min(1, Math.max(0, (toLab(c)[0] - .42) / .5)); return mix(c, mix(lo, hi, L), Math.min(1, k * e));
 }
-const REWARD = { mountain: ['tree', 'trees'], beach: ['sailboat', 'sailboats'], lavender: ['balloon', 'balloons'], desert: ['cactus', 'cacti'], city: ['lantern', 'lanterns'] };
 
 function skyOf(name, tod, c1, c2) {
   const s = {
